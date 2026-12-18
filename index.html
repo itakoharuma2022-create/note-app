@@ -138,10 +138,26 @@
   .viewer-pane{flex:1 1 52%}
   .note-pane{flex:1 1 48%}
   .divider{
-    width:14px; flex:none; cursor:col-resize; display:grid; place-items:center; touch-action:none;
+    width:26px; flex:none; cursor:col-resize; display:grid; place-items:center; touch-action:none;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; outline:none;
   }
-  .divider::after{content:""; width:5px; height:56px; border-radius:99px; background:var(--line)}
-  .divider:hover::after{background:var(--accent)}
+  .divider .grip{
+    width:16px; height:76px; border-radius:99px; background:var(--panel);
+    border:1.5px solid var(--line); display:grid; place-items:center;
+    font-size:11px; font-weight:800; color:var(--ink2); line-height:1;
+    transition:background .15s, border-color .15s, color .15s, transform .1s;
+  }
+  .divider:hover .grip, .divider:focus-visible .grip{border-color:var(--accent); color:var(--accent-ink)}
+  .divider.dragging .grip{background:var(--accent); border-color:var(--accent); color:var(--accent-ink); transform:scale(1.12)}
+  /* コピー無効モード：全画面で文字選択・長押しメニューを止める（入力欄の編集は残す） */
+  body.no-copy, body.no-copy *{
+    -webkit-user-select:none !important; user-select:none !important;
+    -webkit-touch-callout:none !important;
+  }
+  body.no-copy input, body.no-copy textarea, body.no-copy select{
+    -webkit-touch-callout:none !important;
+  }
+  #copyToggleBtn[aria-pressed="true"]{background:var(--red); border-color:var(--red); color:#fff}
   .pane-head{
     display:flex; align-items:center; gap:7px; padding:9px 12px; border-bottom:1.5px solid var(--line);
     flex-wrap:wrap; background:var(--panel);
@@ -345,6 +361,15 @@
     .brand{display:none}
     .blank-paper{aspect-ratio:auto;min-height:340px}
     main{padding:2px 10px 8px}
+    .record-bar{margin:0 10px; margin-bottom:max(8px, env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)); gap:9px; padding:9px 11px}
+    #levelMeter{display:none}
+    .rec-info{min-width:92px}
+    .rec-info .time{font-size:19px}
+    .btn .hide-s{display:none}
+  }
+  /* 資料とノートの2画面＋境目のバーは、タブレット縦持ち幅でも出す。
+     1画面切替にするのはスマホ幅だけ */
+  @media (max-width:700px){
     .divider{display:none}
     .mobile-tabs{
       display:flex; gap:6px; padding:0 10px 8px;
@@ -354,14 +379,9 @@
       background:var(--panel); border:1.5px solid var(--line); font-size:14px;
     }
     .mobile-tabs button.active{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
-    .viewer-pane,.note-pane{flex:1 1 auto}
+    .viewer-pane,.note-pane{flex:1 1 auto !important}
     body[data-mobile="doc"] .note-pane{display:none}
     body[data-mobile="note"] .viewer-pane{display:none}
-    .record-bar{margin:0 10px; margin-bottom:max(8px, env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)); gap:9px; padding:9px 11px}
-    #levelMeter{display:none}
-    .rec-info{min-width:92px}
-    .rec-info .time{font-size:19px}
-    .btn .hide-s{display:none}
   }
   @media print{
     header,.record-bar,#recFab,aside,.mobile-tabs,.pane-head,.chips,.meta-row,.note-foot,.draw-tools{display:none !important}
@@ -382,17 +402,19 @@
   <button class="btn primary" id="openBtn">📂 <span>PDF・画像を開く</span></button>
   <button class="btn" id="newNoteBtn">＋ <span class="hide-s">空のノート</span></button>
   <button class="btn" id="swapBtn" aria-pressed="false" title="資料とノートの左右を入れ替える">⇄ <span class="hide-s">資料⇄ノート</span></button>
+  <button class="btn" id="copyToggleBtn" aria-pressed="false" title="全画面で文字選択・長押しコピーメニューを止める／戻す">🚫 <span id="copyToggleLabel">コピー無効にする</span></button>
   <div class="spacer"></div>
   <button class="btn teal" id="summaryBtn">✨ まとめを見る</button>
   <button class="btn" id="aiReviewBtn" title="授業の終わりに押す：Museへの添削依頼文を作る">🤖 AI添削</button>
   <div class="menu-wrap">
     <button class="btn" id="exportBtn" aria-haspopup="true">💾 保存・書き出し ▾</button>
     <div class="menu" id="exportMenu">
-      <button id="exportBundle">📦 全部をファイルに保存（資料・ノート・録音）</button>
+      <button id="exportLight">🪶 Museに送る用・軽量版（ノートだけ）</button>
+      <button id="exportBundle">📦 全部をファイルに保存（資料・録音込み）</button>
       <button id="importBundle">📥 保存ファイルから復元</button>
       <button id="exportMd">📝 ノートをテキストで保存</button>
       <button id="exportDraw">🖼️ 手書きページを画像で保存</button>
-      <div class="note">このタブを閉じると内容は消えます。残したい時は「全部をファイルに保存」で書き出してね。</div>
+      <div class="note">Museに渡す時は<b>軽量版</b>がおすすめ。資料PDFと録音の本体を除くので、ファイルがずっと小さくなります（ノート・手書き・日付記録・マークは入ります）。<br>このタブを閉じると内容は消えます。完全な復元用には「全部をファイルに保存」を使ってね。</div>
     </div>
   </div>
   <input type="file" id="fileInput" accept="application/pdf,image/*,.txt,.md" multiple hidden>
@@ -438,17 +460,17 @@
         <img id="imgView" alt="取り込んだ画像">
         <div class="blank-paper" id="blankPaper">
           <div class="invite">
-            <div class="big">ここに資料が入ります</div>
-            PDF・画像をドラッグ＆ドロップ、<br>
+            <div class="big" id="blankBig">ここに資料が入ります</div>
+            <span id="blankMsg">PDF・画像をドラッグ＆ドロップ、<br>
             または「PDF・画像を開く」から取り込んでね。<br>
-            スクショの貼り付け（Ctrl+V）もOK。<br><br>
+            スクショの貼り付け（Ctrl+V）もOK。</span><br><br>
             <button class="btn primary" id="openBtn2">📂 ファイルを開く</button>
           </div>
         </div>
       </div>
     </section>
 
-    <div class="divider" id="divider" title="ドラッグで幅を調整"></div>
+    <div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="資料とノートの幅を調整" tabindex="0" title="ドラッグで資料とノートの幅を調整（ダブルタップで半々に）"><span class="grip" aria-hidden="true">⇔</span></div>
 
     <section class="note-pane" id="notePane" aria-label="ノート">
       <div class="pane-head">
@@ -735,7 +757,19 @@ function renderPage(){
     img.style.maxWidth = zoom>1 ? "none" : "100%";
   } else {
     blank.style.display = "grid";
-    blank.querySelector(".invite").style.display = d.type==="blank" && d.page===1 ? "" : "none";
+    var invite = blank.querySelector(".invite");
+    if (d.lightweight && (d.type==="pdf" || d.type==="image")){
+      /* 軽量版から復元した資料：本体は入っていないので、その旨を出す */
+      invite.style.display = "";
+      $("blankBig").textContent = "資料の本体は入っていません";
+      $("blankMsg").innerHTML = "軽量版ファイルのため、PDF・画像そのものは含まれていません。<br>" +
+        "ノート・手書きは復元済みです。資料を見たい時は、元のファイルを<br>開き直してね（新しい資料として追加されます）。";
+    } else {
+      invite.style.display = d.type==="blank" && d.page===1 ? "" : "none";
+      $("blankBig").textContent = "ここに資料が入ります";
+      $("blankMsg").innerHTML = "PDF・画像をドラッグ＆ドロップ、<br>" +
+        "または「PDF・画像を開く」から取り込んでね。<br>スクショの貼り付け（Ctrl+V）もOK。";
+    }
   }
   $("viewerScroll").scrollTop = 0;
 }
@@ -814,6 +848,38 @@ $("swapBtn").onclick = function(){
   renderPage();
   toast(swapped ? "⇄ ノートを左・資料を右にしました" : "⇄ 資料を左・ノートを右に戻しました");
 };
+/* ================= コピー無効／有効（全画面） =================
+   無効中は文字選択・長押しメニュー・右クリックメニューを全画面で止める。
+   「📋 コピー」ボタン等のプログラム経由のコピーはそのまま使える。 */
+var copyEnabled = true;
+var allowProgrammaticCopy = false;
+function setCopyEnabled(on){
+  copyEnabled = on;
+  document.body.classList.toggle("no-copy", !on);
+  var btn = $("copyToggleBtn");
+  btn.setAttribute("aria-pressed", String(!on));
+  btn.firstChild.textContent = on ? "🚫 " : "📋 ";
+  $("copyToggleLabel").textContent = on ? "コピー無効にする" : "コピー有効にする";
+  if (!on){
+    try{ var sel = window.getSelection(); if (sel) sel.removeAllRanges(); }catch(e){}
+  }
+}
+$("copyToggleBtn").onclick = function(){
+  setCopyEnabled(!copyEnabled);
+  toast(copyEnabled
+    ? "📋 コピーを有効にしました（文字選択できます）"
+    : "🚫 コピーを無効にしました（全画面で選択・長押しメニューが出ません）");
+};
+["selectstart","contextmenu","dragstart"].forEach(function(type){
+  document.addEventListener(type, function(e){
+    if (!copyEnabled && !allowProgrammaticCopy) e.preventDefault();
+  }, true);
+});
+["copy","cut"].forEach(function(type){
+  document.addEventListener(type, function(e){
+    if (!copyEnabled && !allowProgrammaticCopy) e.preventDefault();
+  }, true);
+});
 $("newNoteBtn").onclick = function(){
   var d = newDoc(todayLabel() + " のノート", "blank");
   docs.push(d); markDirty(); selectDoc(d.id);
@@ -1636,9 +1702,12 @@ function copyText(text, doneMsg){
 function fallback(){
 var ta = document.createElement("textarea");
 ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-document.body.appendChild(ta); ta.select();
+document.body.appendChild(ta);
+allowProgrammaticCopy = true;
+ta.select();
 try{ document.execCommand("copy"); toast(doneMsg);}
 catch(e){ toast("コピーできませんでした。長押しで選択してね");}
+allowProgrammaticCopy = false;
 ta.remove();
 }
 if (navigator.clipboard && navigator.clipboard.writeText){
@@ -1830,32 +1899,83 @@ $("exportMenu").classList.toggle("open");
 document.addEventListener("click", function(e){
 if (!e.target.closest(".menu-wrap")) $("exportMenu").classList.remove("open");
 });
-$("exportBundle").onclick = function(){
+function formatBytes(n){
+if (n < 1024) return n + " B";
+if (n < 1024*1024) return Math.round(n/102.4)/10 + " KB";
+return Math.round(n/104857.6)/10 + " MB";
+}
+/* 手書きデータを圧縮する：近すぎる点を間引き、座標の桁を丸める。
+   見た目はほぼ変わらず、JSONの大きさが大幅に減る。 */
+function compactDrawings(drawings){
+var out = {};
+Object.keys(drawings || {}).forEach(function(page){
+var strokes = drawings[page] || [];
+if (!strokes.length) return;
+out[page] = strokes.map(function(st){
+var pts = st.points || [], kept = [];
+for (var i=0;i<pts.length;i++){
+var p = pts[i];
+var last = kept[kept.length-1];
+if (last && i < pts.length-1){
+var dx = p[0]-last[0], dy = p[1]-last[1];
+if (dx*dx + dy*dy < 0.0000012) continue;
+}
+kept.push([
+Math.round(p[0]*10000)/10000,
+Math.round(p[1]*10000)/10000,
+Math.round((p[2]||1)*100)/100
+]);
+}
+return { color:st.color, size:Math.round(st.size*100)/100,
+eraser:!!st.eraser, points:kept };
+});
+});
+return out;
+}
+/* light=true：資料PDF・画像と録音の本体を除いた軽量版（Museに送れる大きさ）。
+   light=false：完全復元用の全部入り。 */
+function exportBundleFile(light){
 $("exportMenu").classList.remove("open");
 saveNoteText();
-toast("📦 書き出し中…");
-Promise.all(recordings.map(function(r){
+toast(light ? "🪶 軽量版を書き出し中…" : "📦 書き出し中…");
+var recsPromise = light
+? Promise.resolve(recordings.map(function(r){
+return { name:r.name, duration:Math.round(r.duration*10)/10,
+createdAt:r.createdAt, markers:r.markers, mime:r.blob.type, dataB64:null};
+}))
+: Promise.all(recordings.map(function(r){
 return blobToB64(r.blob).then(function(b64){
 return { name:r.name, duration:r.duration, createdAt:r.createdAt,
 markers:r.markers, mime:r.blob.type, dataB64:b64};
 });
-})).then(function(recs){
+}));
+recsPromise.then(function(recs){
 var bundle = {
-app:"note-matome", version:1, savedAt:new Date().toISOString(),
+app:"note-matome", version:2, lightweight:!!light,
+savedAt:new Date().toISOString(),
 docs: docs.map(function(d){
 return { title:d.title, type:d.type, pageCount:d.pageCount, page:d.page,
-dataB64:d.dataB64, mime:d.mime, notes:d.notes, drawings:d.drawings,
+dataB64: light ? null : d.dataB64, mime:d.mime,
+notes:d.notes, drawings:compactDrawings(d.drawings),
 date:d.date||"", startTime:d.startTime||"", endTime:d.endTime||"", subject:d.subject||""};
 }),
 recordings: recs
 };
-downloadBlob(new Blob([JSON.stringify(bundle)], {type:"application/json"}),
-"ノートまとめ-" + todayLabel().replace("/","-") + ".json");
+var json = JSON.stringify(bundle);
+var size = new Blob([json]).size;
+downloadBlob(new Blob([json], {type:"application/json"}),
+"ノートまとめ-" + todayLabel().replace("/","-") + (light ? "-軽量版" : "") + ".json");
+if (!light){
 dirty = false;
 $("saveState").textContent = "ファイルに書き出し済み";
-toast("📦 保存しました。次回「保存ファイルから復元」で戻せます");
+}
+toast(light
+? "🪶 軽量版を保存しました（約" + formatBytes(size) + "）。このままClaudeに送れます"
+: "📦 保存しました（約" + formatBytes(size) + "）。Museに送る時は軽量版がおすすめ");
 });
-};
+}
+$("exportBundle").onclick = function(){ exportBundleFile(false); };
+$("exportLight").onclick = function(){ exportBundleFile(true); };
 $("importBundle").onclick = function(){
 $("exportMenu").classList.remove("open");
 $("bundleInput").click();
@@ -1869,14 +1989,19 @@ if (!bundle || bundle.app!== "note-matome") throw new Error("bad file");
 docs = bundle.docs.map(function(sd){
 var d = newDoc(sd.title, sd.type);
 d.pageCount = sd.pageCount || 1; d.page = sd.page || 1;
-d.dataB64 = sd.dataB64; d.mime = sd.mime;
+d.dataB64 = sd.dataB64 || null; d.mime = sd.mime;
+d.lightweight = !sd.dataB64 && (sd.type==="pdf" || sd.type==="image");
 d.notes = sd.notes || {}; d.drawings = sd.drawings || {};
 d.date = sd.date || ""; d.startTime = sd.startTime || "";
 d.endTime = sd.endTime || ""; d.subject = sd.subject || "";
 return d;
 });
 if (!docs.length) docs = [newDoc("無題のノート","blank")];
-recordings = (bundle.recordings || []).map(function(sr){
+var skippedRecs = 0;
+recordings = (bundle.recordings || []).filter(function(sr){
+if (!sr.dataB64){ skippedRecs++; return false; }
+return true;
+}).map(function(sr){
 var blob = new Blob([b64ToBytes(sr.dataB64)], {type: sr.mime || "audio/webm"});
 return { id:uid(), name:sr.name, blob:blob, url:URL.createObjectURL(blob),
 duration:sr.duration||0, createdAt:sr.createdAt, markers:sr.markers||[]};
@@ -1891,7 +2016,8 @@ dirty = false;
 $("saveState").textContent = "保存ファイルから復元済み";
 renderRecList();
 selectDoc(docs[0].id);
-toast("📥 復元しました（資料" + docs.length + "件・録音" + recordings.length + "件）");
+toast("📥 復元しました（資料" + docs.length + "件・録音" + recordings.length + "件" +
+(skippedRecs ? "／軽量版のため録音" + skippedRecs + "件は本体なし" : "") + "）");
 });
 }).catch(function(){ toast("このファイルは復元できませんでした");});
 };
@@ -1972,27 +2098,64 @@ if (drawMode) requestAnimationFrame(sizeDrawCanvas);
 var divider = $("divider"), stage = $("stage");
 var viewer = document.querySelector(".viewer-pane");
 var note = $("notePane");
-divider.addEventListener("pointerdown", function(e){
-e.preventDefault();
-divider.setPointerCapture(e.pointerId);
-function move(ev){
-var r = stage.getBoundingClientRect();
-var ratio = (ev.clientX - r.left) / r.width;
-ratio = Math.min(.78, Math.max(.22, ratio));
-/* 入替中は資料が右側なので、左からの割合を反転して資料の幅にする */
-var viewerRatio = swapped ? 1 - ratio : ratio;
+var viewerRatio = 0.52;   /* 資料側の幅の割合 */
+function applyRatio(){
+viewerRatio = Math.min(.8, Math.max(.2, viewerRatio));
 viewer.style.flex = "0 0 " + (viewerRatio*100) + "%";
 note.style.flex = "1 1 auto";
-if (drawMode) sizeDrawCanvas();
+divider.setAttribute("aria-valuenow", String(Math.round(viewerRatio*100)));
 }
-function up(){
-divider.removeEventListener("pointermove", move);
-divider.removeEventListener("pointerup", up);
+var rafPending = false;
+function scheduleResize(){
+if (rafPending) return;
+rafPending = true;
+requestAnimationFrame(function(){
+rafPending = false;
+if (drawMode) sizeDrawCanvas();
+});
+}
+var draggingId = null;
+divider.addEventListener("pointerdown", function(e){
+e.preventDefault();
+draggingId = e.pointerId;
+try{ divider.setPointerCapture(e.pointerId); }catch(err){}
+divider.classList.add("dragging");
+});
+divider.addEventListener("pointermove", function(e){
+if (draggingId === null || e.pointerId !== draggingId) return;
+e.preventDefault();
+var r = stage.getBoundingClientRect();
+var ratio = (e.clientX - r.left) / r.width;
+/* 入替中は資料が右側なので、左からの割合を反転して資料の幅にする */
+viewerRatio = swapped ? 1 - ratio : ratio;
+applyRatio();
+scheduleResize();
+});
+function endDrag(e){
+if (draggingId === null || (e && e.pointerId !== draggingId)) return;
+draggingId = null;
+divider.classList.remove("dragging");
 renderPage();
 }
-divider.addEventListener("pointermove", move);
-divider.addEventListener("pointerup", up);
+divider.addEventListener("pointerup", endDrag);
+divider.addEventListener("pointercancel", endDrag);
+divider.addEventListener("lostpointercapture", endDrag);
+/* ダブルタップ／ダブルクリックで半々に戻す */
+divider.addEventListener("dblclick", function(){
+viewerRatio = 0.5;
+applyRatio();
+renderPage();
+toast("⇔ 資料とノートを半々にしました");
 });
+divider.addEventListener("keydown", function(e){
+var step = e.shiftKey ? 0.08 : 0.03;
+if (e.key === "ArrowLeft"){ e.preventDefault(); viewerRatio += swapped ? step : -step; }
+else if (e.key === "ArrowRight"){ e.preventDefault(); viewerRatio += swapped ? -step : step; }
+else return;
+applyRatio();
+scheduleResize();
+});
+applyRatio();
 })();
 window.addEventListener("beforeunload", function(e){
 if (dirty || rec.state!== "idle"){ e.preventDefault(); e.returnValue = "";}
