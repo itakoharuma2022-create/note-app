@@ -1,0 +1,2199 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>ノートまとめアプリ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    --bg:#e6ebf4; --bg2:#d9e1ef; --panel:#ffffff; --panel2:#f2f5fb;
+    --ink:#17233b; --ink2:#54637e; --line:#ccd6e8;
+    --accent:#f59e0b; --accent-ink:#7c4a03; --teal:#0d9488; --red:#e11d48;
+    --paper:#fffdf4; --paper-line:#dbe4f2; --paper-margin:#f6c9c9;
+    --shadow:0 10px 28px rgba(23,35,59,.16);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c1220; --bg2:#0a0f1b; --panel:#16203a; --panel2:#1b2947;
+      --ink:#e8eefb; --ink2:#9db0d2; --line:#2a3a5f;
+      --accent:#fbbf24; --accent-ink:#3a2a02; --teal:#2dd4bf; --red:#fb7185;
+      --paper:#182540; --paper-line:#2a3a5f; --paper-margin:#5f2a3a;
+      --shadow:0 10px 28px rgba(0,0,0,.5);
+    }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:"Zen Kaku Gothic New",sans-serif; color:var(--ink);
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(245,158,11,.14), transparent 60%),
+      radial-gradient(800px 600px at -10% 110%, rgba(13,148,136,.14), transparent 60%),
+      linear-gradient(160deg,var(--bg),var(--bg2));
+    display:flex; flex-direction:column; height:100dvh; overflow:hidden;
+  }
+  button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit}
+  button,input,select{min-height:36px}
+  .btn{
+    display:inline-flex; align-items:center; gap:6px; padding:7px 13px; border-radius:999px;
+    background:var(--panel); border:1.5px solid var(--line); font-weight:700; font-size:13.5px;
+    transition:transform .08s, border-color .15s, background .15s; white-space:nowrap;
+  }
+  .btn:hover{border-color:var(--accent)}
+  .btn:active{transform:scale(.96)}
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+  .btn.teal{background:var(--teal); border-color:var(--teal); color:#fff}
+  .btn.small{padding:4px 10px; font-size:12.5px; min-height:32px}
+  .btn:disabled{opacity:.45; cursor:default}
+  .icon-btn{
+    width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+    background:var(--panel);border:1.5px solid var(--line);font-size:16px;flex:none;
+  }
+  .icon-btn:hover{border-color:var(--accent)}
+  .icon-btn:active{transform:scale(.93)}
+
+  /* ---------- toolbar ---------- */
+  header{
+    display:flex; align-items:center; gap:8px; padding:10px 14px 8px; flex-wrap:wrap;
+  }
+  .brand{display:flex; align-items:center; gap:9px; margin-right:4px}
+  .brand .mark{
+    width:38px;height:38px;border-radius:11px;flex:none;display:grid;place-items:center;font-size:20px;
+    background:linear-gradient(140deg,var(--accent),#f97316); box-shadow:0 4px 12px rgba(245,158,11,.45);
+  }
+  .brand h1{font-family:"M PLUS Rounded 1c"; font-size:17px; margin:0; line-height:1.15}
+  .brand small{display:block; font-size:10.5px; color:var(--ink2); font-weight:700; letter-spacing:.06em}
+  header .spacer{flex:1}
+  .menu-wrap{position:relative}
+  .menu{
+    position:absolute; right:0; top:calc(100% + 6px); z-index:60; min-width:240px;
+    background:var(--panel); border:1.5px solid var(--line); border-radius:14px; box-shadow:var(--shadow);
+    padding:6px; display:none;
+  }
+  .menu.open{display:block}
+  .menu button{
+    display:flex; width:100%; text-align:left; padding:10px 12px; border-radius:9px;
+    font-size:13.5px; font-weight:700; align-items:center; gap:8px;
+  }
+  .menu button:hover{background:var(--panel2)}
+  .menu .note{font-size:11px; color:var(--ink2); padding:6px 12px 8px; line-height:1.5}
+
+  /* ---------- layout ---------- */
+  main{flex:1; display:flex; gap:12px; padding:2px 14px 10px; min-height:0}
+  aside{
+    width:196px; flex:none; display:flex; flex-direction:column; gap:10px; min-height:0;
+  }
+  .side-card{
+    background:var(--panel); border:1.5px solid var(--line); border-radius:var(--radius);
+    padding:10px; display:flex; flex-direction:column; min-height:0;
+  }
+  .side-card h2{font-size:11.5px; margin:2px 4px 8px; color:var(--ink2); letter-spacing:.12em}
+  #docList{overflow-y:auto; display:flex; flex-direction:column; gap:6px; min-height:0}
+  .doc-item{
+    text-align:left; padding:9px 10px; border-radius:10px; border:1.5px solid transparent;
+    background:var(--panel2); width:100%;
+  }
+  .doc-item.active{border-color:var(--accent); background:var(--panel)}
+  .doc-item .t{font-weight:700; font-size:13px; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .doc-item .s{font-size:11px; color:var(--ink2)}
+  #searchBox{
+    width:100%; border:1.5px solid var(--line); border-radius:999px; padding:7px 13px;
+    background:var(--panel2); color:var(--ink); font-family:inherit; font-size:13px; outline:none;
+  }
+  #searchBox:focus{border-color:var(--teal)}
+  #searchResults{display:flex; flex-direction:column; gap:5px; overflow-y:auto}
+  .hit{
+    text-align:left; font-size:12px; padding:8px 10px; border-radius:9px; background:var(--panel2);
+    line-height:1.45; width:100%;
+  }
+  .hit b{color:var(--teal)}
+  .hit .where{color:var(--ink2); font-size:10.5px; display:block}
+
+  .stage{flex:1; display:flex; gap:0; min-width:0; min-height:0}
+  .stage.swapped{flex-direction:row-reverse}
+  body.swapped .mobile-tabs{flex-direction:row-reverse}
+  #swapBtn[aria-pressed="true"]{background:var(--teal); border-color:var(--teal); color:#fff}
+  .meta-row{
+    display:flex; align-items:center; gap:6px; padding:8px 12px 2px; flex-wrap:wrap;
+    font-size:12.5px; font-weight:700; color:var(--ink2);
+  }
+  .meta-row label{display:inline-flex; align-items:center; gap:4px}
+  .meta-row input{
+    border:1.5px solid var(--line); border-radius:9px; background:var(--panel2); color:var(--ink);
+    font-family:inherit; font-size:12.5px; font-weight:700; padding:4px 7px; outline:none; min-height:32px;
+  }
+  .meta-row input:focus{border-color:var(--teal)}
+  #metaSubject{flex:1 1 130px; min-width:110px}
+  .btn.tool-on{background:var(--red); border-color:var(--red); color:#fff}
+  .viewer-pane,.note-pane{
+    background:var(--panel); border:1.5px solid var(--line); border-radius:var(--radius);
+    display:flex; flex-direction:column; min-height:0; overflow:hidden;
+  }
+  .viewer-pane{flex:1 1 52%}
+  .note-pane{flex:1 1 48%}
+  .divider{
+    width:26px; flex:none; cursor:col-resize; display:grid; place-items:center; touch-action:none;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; outline:none;
+  }
+  .divider .grip{
+    width:16px; height:76px; border-radius:99px; background:var(--panel);
+    border:1.5px solid var(--line); display:grid; place-items:center;
+    font-size:11px; font-weight:800; color:var(--ink2); line-height:1;
+    transition:background .15s, border-color .15s, color .15s, transform .1s;
+  }
+  .divider:hover .grip, .divider:focus-visible .grip{border-color:var(--accent); color:var(--accent-ink)}
+  .divider.dragging .grip{background:var(--accent); border-color:var(--accent); color:var(--accent-ink); transform:scale(1.12)}
+  /* コピー無効モード：全画面で文字選択・長押しメニューを止める（入力欄の編集は残す） */
+  body.no-copy, body.no-copy *{
+    -webkit-user-select:none !important; user-select:none !important;
+    -webkit-touch-callout:none !important;
+  }
+  body.no-copy input, body.no-copy textarea, body.no-copy select{
+    -webkit-touch-callout:none !important;
+  }
+  #copyToggleBtn[aria-pressed="true"]{background:var(--red); border-color:var(--red); color:#fff}
+  .pane-head{
+    display:flex; align-items:center; gap:7px; padding:9px 12px; border-bottom:1.5px solid var(--line);
+    flex-wrap:wrap; background:var(--panel);
+  }
+  .pane-head .label{font-family:"M PLUS Rounded 1c"; font-weight:800; font-size:13.5px}
+  .pane-head .spacer{flex:1}
+  #docTitle{
+    border:none; background:transparent; color:var(--ink); font-family:"M PLUS Rounded 1c";
+    font-weight:800; font-size:15px; outline:none; min-width:60px; flex:1 1 120px; padding:4px 2px;
+    border-bottom:2px dashed transparent;
+  }
+  #docTitle:focus{border-bottom-color:var(--accent)}
+  .page-nav{display:flex; align-items:center; gap:4px; font-size:13px; font-weight:700}
+  .page-nav input{
+    width:46px; text-align:center; border:1.5px solid var(--line); border-radius:8px;
+    background:var(--panel2); color:var(--ink); font-family:inherit; font-weight:700; padding:4px 2px;
+  }
+  .viewer-scroll{
+    flex:1; overflow:auto; display:flex; justify-content:center; align-items:flex-start;
+    padding:16px; background:
+      repeating-linear-gradient(45deg, transparent 0 14px, rgba(127,150,190,.05) 14px 15px),
+      var(--panel2);
+    position:relative;
+  }
+  #pdfCanvas,#imgView{
+    max-width:100%; height:auto; background:#fff; border-radius:6px;
+    box-shadow:0 8px 30px rgba(23,35,59,.25);
+    /* 長押しメニュー・選択ハンドルが出てペン入力を邪魔しないようにする。
+       文字のコピーは「📋 文字コピー」ボタンから確実にできる */
+    -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+    -webkit-user-drag:none;
+  }
+  #imgView{display:none}
+  .blank-paper{
+    width:min(560px,100%); aspect-ratio:1/1.32; border-radius:6px; box-shadow:0 8px 30px rgba(23,35,59,.2);
+    background:
+      linear-gradient(90deg, transparent 44px, var(--paper-margin) 44px, var(--paper-margin) 46px, transparent 46px),
+      repeating-linear-gradient(var(--paper) 0 31px, var(--paper-line) 31px 32px);
+    display:none; place-items:center; text-align:center; padding:30px 30px 30px 64px;
+  }
+  .blank-paper .invite{color:var(--ink2); font-size:14px; line-height:2}
+  .blank-paper .invite .big{font-family:"M PLUS Rounded 1c"; font-weight:800; font-size:19px; color:var(--ink)}
+  .viewer-empty{display:grid; place-items:center; text-align:center; color:var(--ink2); padding:30px; line-height:1.9; font-size:14px}
+
+  /* ---------- note pane ---------- */
+  .tabs{display:flex; background:var(--panel2); border:1.5px solid var(--line); border-radius:999px; padding:3px}
+  .tabs button{padding:5px 14px; border-radius:999px; font-weight:700; font-size:12.5px; min-height:30px}
+  .tabs button.active{background:var(--accent); color:var(--accent-ink)}
+  .chips{display:flex; gap:6px; padding:8px 12px 2px; flex-wrap:wrap}
+  .chip{
+    font-size:12px; font-weight:700; padding:5px 11px; border-radius:999px; min-height:30px;
+    background:var(--panel2); border:1.5px solid var(--line);
+  }
+  .chip:hover{border-color:var(--teal); color:var(--teal)}
+  .note-body{flex:1; position:relative; min-height:0; margin:8px 12px 4px}
+  #noteText{
+    position:absolute; inset:0; width:100%; height:100%; resize:none; border:none; outline:none;
+    font-family:"Zen Maru Gothic",sans-serif; font-size:16.5px; line-height:32px; color:var(--ink);
+    padding:0 14px 20px 52px; border-radius:10px;
+    background:
+      linear-gradient(90deg, transparent 40px, var(--paper-margin) 40px, var(--paper-margin) 42px, transparent 42px),
+      repeating-linear-gradient(var(--paper) 0 31px, var(--paper-line) 31px 32px);
+    background-attachment:local;
+  }
+  #noteText::placeholder{color:var(--ink2); opacity:.75}
+  #drawWrap{position:absolute; inset:0; display:none; border-radius:10px; overflow:hidden;
+    touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+    background:
+      linear-gradient(90deg, transparent 40px, var(--paper-margin) 40px, var(--paper-margin) 42px, transparent 42px),
+      repeating-linear-gradient(var(--paper) 0 31px, var(--paper-line) 31px 32px);
+  }
+  #drawCanvas{position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent}
+  /* 手書き中は資料・ノート側の文字選択や長押しメニューを止めて、ペンを優先する */
+  body.draw-mode .viewer-scroll, body.draw-mode .note-body{
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+  }
+  #penStatus{font-size:11.5px; font-weight:700; color:var(--ink2)}
+  #penStatus.on{color:var(--teal)}
+  #palmBtn[aria-pressed="true"]{background:var(--teal); border-color:var(--teal); color:#fff}
+  .draw-tools{display:none; gap:6px; align-items:center; padding:8px 12px 2px; flex-wrap:wrap}
+  .draw-tools.show{display:flex}
+  .swatch{width:30px;height:30px;border-radius:50%;border:3px solid transparent;flex:none;padding:0}
+  .swatch.active{border-color:var(--ink); transform:scale(1.12)}
+  .note-foot{
+    display:flex; align-items:center; gap:8px; padding:6px 14px 10px; font-size:12px; color:var(--ink2);
+    flex-wrap:wrap;
+  }
+  .note-foot .spacer{flex:1}
+  .saved-dot{width:8px;height:8px;border-radius:50%;background:var(--teal);display:inline-block;margin-right:4px}
+
+  /* ---------- record bar ---------- */
+  .record-bar{
+    margin:0 14px; margin-bottom:max(10px, env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    background:var(--panel); border:1.5px solid var(--line); border-radius:18px; box-shadow:var(--shadow);
+    padding:10px 14px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  }
+  #recBtn{
+    width:58px; height:58px; border-radius:50%; flex:none; position:relative;
+    background:var(--panel2); border:3px solid var(--red); display:grid; place-items:center;
+    transition:transform .1s;
+  }
+  #recBtn:active{transform:scale(.93)}
+  #recBtn .dot{width:24px;height:24px;border-radius:50%;background:var(--red);transition:all .2s}
+  #recBtn.recording .dot{border-radius:6px; width:20px; height:20px}
+  #recBtn.recording::after{
+    content:""; position:absolute; inset:-9px; border-radius:50%;
+    border:2.5px solid var(--red); opacity:.55; animation:pulse 1.4s ease-out infinite;
+  }
+  @keyframes pulse{0%{transform:scale(.88);opacity:.6}100%{transform:scale(1.18);opacity:0}}
+  @media (prefers-reduced-motion: reduce){#recBtn.recording::after{animation:none}}
+  .rec-info{min-width:118px}
+  .rec-info .time{font-family:"M PLUS Rounded 1c"; font-weight:800; font-size:22px; line-height:1.1; font-variant-numeric:tabular-nums}
+  .rec-info .state{font-size:11.5px; color:var(--ink2); font-weight:700}
+  .rec-info .state.live{color:var(--red)}
+  #levelMeter{display:flex; gap:3px; align-items:flex-end; height:30px; flex:none}
+  #levelMeter i{width:5px; border-radius:3px; background:var(--line); display:block; transition:height .07s}
+  #levelMeter i.on{background:var(--teal)}
+  #levelMeter i.hot{background:var(--red)}
+  .toggle{
+    display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700;
+    padding:6px 6px 6px 12px; border:1.5px solid var(--line); border-radius:999px; background:var(--panel2);
+    min-height:36px;
+  }
+  .toggle .pill{width:38px;height:22px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .15s}
+  .toggle .pill::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+  .toggle[aria-pressed="true"] .pill{background:var(--teal)}
+  .toggle[aria-pressed="true"] .pill::after{left:19px}
+  .record-bar .spacer{flex:1}
+  #transcriptLine{
+    width:100%; font-size:13px; color:var(--ink2); display:none; line-height:1.6;
+    border-top:1.5px dashed var(--line); padding-top:8px;
+  }
+  #transcriptLine.show{display:block}
+  #transcriptLine b{color:var(--teal)}
+  .record-bar.collapsed{display:none}
+  #recFab{
+    position:fixed; right:14px; z-index:70; display:none; align-items:center; gap:8px;
+    bottom:max(14px, env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    background:var(--panel); border:1.5px solid var(--line); border-radius:999px;
+    box-shadow:var(--shadow); padding:10px 16px; font-weight:800; font-size:13.5px;
+    font-family:"M PLUS Rounded 1c",sans-serif;
+  }
+  #recFab.show{display:inline-flex}
+  #recFab:active{transform:scale(.95)}
+  #recFab .fab-dot{width:12px;height:12px;border-radius:50%;background:var(--red);flex:none}
+  #recFab.live{border-color:var(--red); color:var(--red)}
+  #recFab.live .fab-dot{animation:fabBlink 1.2s ease-in-out infinite}
+  @keyframes fabBlink{0%,100%{opacity:1}50%{opacity:.25}}
+  @media (prefers-reduced-motion: reduce){#recFab.live .fab-dot{animation:none}}
+
+  /* ---------- drawer / modal / toast ---------- */
+  .drawer{
+    position:fixed; inset:0; z-index:80; background:rgba(10,16,30,.45); display:none;
+    align-items:flex-end; justify-content:center;
+  }
+  .drawer.open{display:flex}
+  .drawer-card{
+    background:var(--panel); width:min(680px,100%); max-height:82dvh; overflow-y:auto;
+    border-radius:20px 20px 0 0; padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));
+  }
+  @media(min-width:700px){.drawer{align-items:center}.drawer-card{border-radius:20px}}
+  .drawer-card h2{font-family:"M PLUS Rounded 1c"; margin:0 0 4px; font-size:18px}
+  .drawer-card .sub{color:var(--ink2); font-size:12.5px; margin-bottom:14px; line-height:1.6}
+  .rec-item{border:1.5px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px; background:var(--panel2)}
+  .rec-item .top{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .rec-item .name{font-weight:800; font-family:"M PLUS Rounded 1c"}
+  .rec-item .meta{font-size:11.5px; color:var(--ink2)}
+  .rec-item audio{width:100%; margin-top:9px; height:38px}
+  .marker-chip{
+    font-size:12px; font-weight:700; padding:5px 10px; border-radius:999px; min-height:30px;
+    background:var(--panel); border:1.5px solid var(--accent); color:var(--ink); margin:6px 5px 0 0;
+  }
+  .empty-note{color:var(--ink2); text-align:center; padding:26px 10px; line-height:1.9; font-size:14px}
+  #summaryText{
+    white-space:pre-wrap; font-family:"Zen Maru Gothic",sans-serif; font-size:15px; line-height:1.9;
+    background:var(--paper); border:1.5px solid var(--line); border-radius:12px; padding:16px 18px;
+    max-height:52dvh; overflow-y:auto;
+  }
+  #toast{
+    position:fixed; left:50%; bottom:calc(110px + var(--bottom-padding,0px)); transform:translateX(-50%) translateY(16px);
+    background:var(--ink); color:var(--panel); font-weight:700; font-size:13.5px;
+    padding:11px 20px; border-radius:999px; opacity:0; pointer-events:none; transition:all .25s; z-index:120;
+    max-width:92vw; text-align:center; box-shadow:var(--shadow);
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+  #dropOverlay{
+    position:fixed; inset:0; z-index:100; display:none; place-items:center;
+    background:rgba(13,20,38,.55); backdrop-filter:blur(3px);
+  }
+  #dropOverlay.show{display:grid}
+  #dropOverlay .box{
+    border:3.5px dashed var(--accent); border-radius:24px; padding:52px 60px; text-align:center;
+    color:#fff; font-family:"M PLUS Rounded 1c"; font-weight:800; font-size:22px; line-height:1.7;
+    background:rgba(22,32,58,.75);
+  }
+  .mobile-tabs{display:none}
+  @media (max-width:900px){
+    aside{display:none}
+    header{padding:8px 10px 6px}
+    .brand{display:none}
+    .blank-paper{aspect-ratio:auto;min-height:340px}
+    main{padding:2px 10px 8px}
+    .record-bar{margin:0 10px; margin-bottom:max(8px, env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)); gap:9px; padding:9px 11px}
+    #levelMeter{display:none}
+    .rec-info{min-width:92px}
+    .rec-info .time{font-size:19px}
+    .btn .hide-s{display:none}
+  }
+  /* 資料とノートの2画面＋境目のバーは、タブレット縦持ち幅でも出す。
+     1画面切替にするのはスマホ幅だけ */
+  @media (max-width:700px){
+    .divider{display:none}
+    .mobile-tabs{
+      display:flex; gap:6px; padding:0 10px 8px;
+    }
+    .mobile-tabs button{
+      flex:1; padding:10px; border-radius:12px; font-weight:800; font-family:"M PLUS Rounded 1c";
+      background:var(--panel); border:1.5px solid var(--line); font-size:14px;
+    }
+    .mobile-tabs button.active{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+    .viewer-pane,.note-pane{flex:1 1 auto !important}
+    body[data-mobile="doc"] .note-pane{display:none}
+    body[data-mobile="note"] .viewer-pane{display:none}
+  }
+  @media print{
+    header,.record-bar,#recFab,aside,.mobile-tabs,.pane-head,.chips,.meta-row,.note-foot,.draw-tools{display:none !important}
+    body{height:auto; overflow:visible; background:#fff}
+    main{padding:0}
+    .stage{flex-direction:column}
+    .viewer-pane,.note-pane{border:none}
+    #noteText{position:static; height:auto; min-height:60vh}
+  }
+</style>
+</head>
+<body data-mobile="doc">
+<header>
+  <div class="brand">
+    <div class="mark" aria-hidden="true">📓</div>
+    <h1>ノートまとめ<small>資料の横に書く・録る・まとめる</small></h1>
+  </div>
+  <button class="btn primary" id="openBtn">📂 <span>PDF・画像を開く</span></button>
+  <button class="btn" id="newNoteBtn">＋ <span class="hide-s">空のノート</span></button>
+  <button class="btn" id="swapBtn" aria-pressed="false" title="資料とノートの左右を入れ替える">⇄ <span class="hide-s">資料⇄ノート</span></button>
+  <button class="btn" id="copyToggleBtn" aria-pressed="false" title="全画面で文字選択・長押しコピーメニューを止める／戻す">🚫 <span id="copyToggleLabel">コピー無効にする</span></button>
+  <div class="spacer"></div>
+  <button class="btn teal" id="summaryBtn">✨ まとめを見る</button>
+  <button class="btn" id="aiReviewBtn" title="授業の終わりに押す：Museへの添削依頼文を作る">🤖 AI添削</button>
+  <div class="menu-wrap">
+    <button class="btn" id="exportBtn" aria-haspopup="true">💾 保存・書き出し ▾</button>
+    <div class="menu" id="exportMenu">
+      <button id="exportLight">🪶 Museに送る用・軽量版（ノートだけ）</button>
+      <button id="exportBundle">📦 全部をファイルに保存（資料・録音込み）</button>
+      <button id="importBundle">📥 保存ファイルから復元</button>
+      <button id="exportMd">📝 ノートをテキストで保存</button>
+      <button id="exportDraw">🖼️ 手書きページを画像で保存</button>
+      <div class="note">Museに渡す時は<b>軽量版</b>がおすすめ。資料PDFと録音の本体を除くので、ファイルがずっと小さくなります（ノート・手書き・日付記録・マークは入ります）。<br>このタブを閉じると内容は消えます。完全な復元用には「全部をファイルに保存」を使ってね。</div>
+    </div>
+  </div>
+  <input type="file" id="fileInput" accept="application/pdf,image/*,.txt,.md" multiple hidden>
+  <input type="file" id="bundleInput" accept="application/json,.json" hidden>
+</header>
+
+<nav class="mobile-tabs" aria-label="表示切替">
+  <button id="tabDoc" class="active">📄 資料</button>
+  <button id="tabNote">✏️ ノート</button>
+</nav>
+
+<main>
+  <aside>
+    <div class="side-card" style="flex:1">
+      <h2>資料・ノート一覧</h2>
+      <div id="docList"></div>
+    </div>
+    <div class="side-card" style="max-height:44%">
+      <h2>ノート内を検索</h2>
+      <input id="searchBox" type="search" placeholder="キーワードで探す">
+      <div id="searchResults" style="margin-top:8px"></div>
+    </div>
+  </aside>
+
+  <div class="stage" id="stage">
+    <section class="viewer-pane" aria-label="資料">
+      <div class="pane-head">
+        <input id="docTitle" value="無題のノート" aria-label="タイトル">
+        <div class="page-nav">
+          <button class="icon-btn" id="prevPage" aria-label="前のページ">‹</button>
+          <input id="pageInput" type="number" min="1" value="1" aria-label="ページ番号">
+          <span id="pageTotal">/ 1</span>
+          <button class="icon-btn" id="nextPage" aria-label="次のページ">›</button>
+        </div>
+        <button class="icon-btn" id="zoomOut" aria-label="縮小">−</button>
+        <button class="icon-btn" id="zoomIn" aria-label="拡大">＋</button>
+        <button class="btn small" id="copyPageTextBtn" title="このページの文字を取り出してコピー・ノートへ入れる">📋 文字コピー</button>
+        <button class="btn small" id="addPageBtn" title="空白ページを追加">＋ページ</button>
+        <button class="icon-btn" id="deleteDocBtn" aria-label="この資料を削除" title="この資料を削除">🗑</button>
+      </div>
+      <div class="viewer-scroll" id="viewerScroll">
+        <canvas id="pdfCanvas" style="display:none"></canvas>
+        <img id="imgView" alt="取り込んだ画像">
+        <div class="blank-paper" id="blankPaper">
+          <div class="invite">
+            <div class="big" id="blankBig">ここに資料が入ります</div>
+            <span id="blankMsg">PDF・画像をドラッグ＆ドロップ、<br>
+            または「PDF・画像を開く」から取り込んでね。<br>
+            スクショの貼り付け（Ctrl+V）もOK。</span><br><br>
+            <button class="btn primary" id="openBtn2">📂 ファイルを開く</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="資料とノートの幅を調整" tabindex="0" title="ドラッグで資料とノートの幅を調整（ダブルタップで半々に）"><span class="grip" aria-hidden="true">⇔</span></div>
+
+    <section class="note-pane" id="notePane" aria-label="ノート">
+      <div class="pane-head">
+        <span class="label">✏️ ノート</span>
+        <span id="notePageLabel" style="font-size:12px;color:var(--ink2);font-weight:700">p.1 のメモ</span>
+        <div class="spacer"></div>
+        <div class="tabs" role="tablist">
+          <button id="tabText" class="active">文字</button>
+          <button id="tabDraw">手書き</button>
+        </div>
+      </div>
+      <div class="meta-row" aria-label="日付・時刻の記録">
+        <label>📅 <input type="date" id="metaDate" aria-label="日付"></label>
+        <label>🕐 <input type="time" id="metaStart" aria-label="開始時刻"></label>
+        <span aria-hidden="true">〜</span>
+        <label><input type="time" id="metaEnd" aria-label="終了時刻"></label>
+        <input type="text" id="metaSubject" placeholder="科目・時限（例：数学 3限）" aria-label="科目・時限">
+        <button class="btn small" id="metaNowBtn" title="今の日付と時刻を入れる">今を入れる</button>
+        <button class="btn small" id="metaInsertBtn" title="この日付・時刻をノート本文に書き込む">本文に入れる</button>
+      </div>
+      <div class="chips" id="insertChips">
+        <button class="chip" data-insert="heading">見出し</button>
+        <button class="chip" data-insert="bullet">・箇条書き</button>
+        <button class="chip" data-insert="check">☐ やること</button>
+        <button class="chip" data-insert="star">★ 重要</button>
+        <button class="chip" data-insert="question">？ 分からない</button>
+        <button class="chip" data-insert="date">📅 日付</button>
+        <button class="chip" data-insert="time">🕐 時刻</button>
+        <button class="chip" data-insert="template">📋 授業まとめ型</button>
+      </div>
+      <div class="draw-tools" id="drawTools">
+        <button class="swatch active" data-color="#17233b" style="background:#17233b" aria-label="黒"></button>
+        <button class="swatch" data-color="#2563eb" style="background:#2563eb" aria-label="青"></button>
+        <button class="swatch" data-color="#e11d48" style="background:#e11d48" aria-label="赤"></button>
+        <button class="swatch" data-color="#0d9488" style="background:#0d9488" aria-label="緑"></button>
+        <button class="swatch" data-color="#f59e0b" style="background:#f59e0b" aria-label="橙"></button>
+        <button class="btn small" id="penSizeBtn">太さ：中</button>
+        <button class="btn small" id="eraserBtn" aria-pressed="false" title="なぞった所だけ消す">消しゴム</button>
+        <button class="btn small" id="objectEraserBtn" aria-pressed="false" title="線をタップすると、その線まるごと消える">🧹 オブジェクト消し</button>
+        <button class="btn small" id="undoDrawBtn" title="1つ前の状態に戻す">↩ 戻す</button>
+        <button class="btn small" id="redoDrawBtn" title="戻した操作をやり直す">↪ 進む</button>
+        <button class="btn small" id="clearDrawBtn">全消し</button>
+        <button class="btn small" id="palmBtn" aria-pressed="true" title="Apple Pencilを認識したら、手のひら・指のタッチを無視して手を置いて書けるようにします">🖐 手置きOK：ON</button>
+        <span id="penStatus">ペン未検出（指でも書けます）</span>
+      </div>
+      <div class="note-body">
+        <textarea id="noteText" placeholder="資料を見ながら、ここにまとめを書こう。&#10;ページをめくるとメモもページごとに切り替わるよ。"></textarea>
+        <div id="drawWrap"><canvas id="drawCanvas"></canvas></div>
+      </div>
+      <div class="note-foot">
+        <span><span class="saved-dot"></span><span id="saveState">このタブ内に保持中</span></span>
+        <div class="spacer"></div>
+        <span id="charCount">0字</span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="record-bar" id="recordBar" aria-label="録音">
+  <button id="recBtn" aria-label="録音開始"><span class="dot"></span></button>
+  <div class="rec-info">
+    <div class="time" id="recTime">00:00</div>
+    <div class="state" id="recState">録音ボタンで開始（音は鳴りません）</div>
+  </div>
+  <div id="levelMeter" aria-hidden="true"></div>
+  <button class="btn small" id="pauseBtn" disabled>⏸ 一時停止</button>
+  <button class="btn small" id="markerBtn" disabled title="今の時刻をノートに刻む">🔖 ここ大事</button>
+  <button class="toggle" id="silentToggle" aria-pressed="true" title="録音開始・終了の音を鳴らさない">
+    開始時無音 <span class="pill"></span>
+  </button>
+  <button class="toggle" id="transcriptToggle" aria-pressed="false" title="話した内容を文字にしてノートへ">
+    文字起こし <span class="pill"></span>
+  </button>
+  <div class="spacer"></div>
+  <button class="btn" id="recListBtn">🎙 録音一覧 <span id="recCount">(0)</span></button>
+  <button class="icon-btn" id="recCloseBtn" aria-label="録音バーを閉じる" title="録音バーを閉じる（録音は止まりません）">✕</button>
+  <div id="transcriptLine"><b>文字起こし中：</b><span id="transcriptText"></span></div>
+</div>
+<button id="recFab" aria-label="録音バーを開く"><span class="fab-dot"></span><span id="recFabLabel">🎙 録音</span></button>
+
+<div class="drawer" id="recDrawer" role="dialog" aria-label="録音一覧">
+  <div class="drawer-card">
+    <h2>🎙 録音一覧</h2>
+    <div class="sub">🔖マークを押すと、その時刻から再生します。録音は「全部をファイルに保存」にも含まれます。</div>
+    <div id="recList"></div>
+    <button class="btn" data-close="recDrawer" style="width:100%;justify-content:center">閉じる</button>
+  </div>
+</div>
+
+<div class="drawer" id="summaryDrawer" role="dialog" aria-label="まとめ">
+  <div class="drawer-card">
+    <h2>✨ まとめ</h2>
+    <div class="sub" id="summarySub">全ページのメモを1つに集めました。</div>
+    <div id="summaryText"></div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn primary" id="copySummary">📋 コピー</button>
+      <button class="btn" id="downloadSummary">📝 テキストで保存</button>
+      <div style="flex:1"></div>
+      <button class="btn" data-close="summaryDrawer">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div class="drawer" id="aiDrawer" role="dialog" aria-label="AI添削">
+  <div class="drawer-card">
+    <h2>🤖 AI添削</h2>
+    <div class="sub">このページから直接AIには送れないので、<b>添削依頼文を自動で作りました</b>。<br>
+    下のボタンでコピーして、<b>Museとのチャットに貼って送るだけ</b>で添削してもらえます。</div>
+    <textarea id="aiText" readonly style="width:100%;min-height:38dvh;border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;font-family:inherit;font-size:13.5px;line-height:1.75;background:var(--panel2);color:var(--ink);resize:vertical"></textarea>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn primary" id="copyAi" style="flex:1;justify-content:center;padding:12px">📋 添削依頼文をコピー</button>
+      <button class="btn" id="shareAi" style="display:none">↗ 共有</button>
+      <button class="btn" data-close="aiDrawer">閉じる</button>
+    </div>
+    <div class="sub" style="margin:12px 0 0">手書きメモがあるページは、その旨も依頼文に入ります。手書きの中身も見てほしい時は「保存・書き出し → 手書きページを画像で保存」で画像も一緒に送ってね。</div>
+  </div>
+</div>
+
+
+<div class="drawer" id="textCopyDrawer" role="dialog" aria-label="文字コピー">
+  <div class="drawer-card">
+    <h2>📋 文字コピー</h2>
+    <div class="sub" id="textCopySub">このページの文字を取り出しました。必要な所だけ選んでコピー／ノートへ入れられます（選ばなければ全部）。</div>
+    <textarea id="pageText" style="width:100%;min-height:34dvh;border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;font-family:inherit;font-size:14px;line-height:1.8;background:var(--panel2);color:var(--ink);resize:vertical"></textarea>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn primary" id="insertPageText" style="flex:1;justify-content:center;padding:12px">✏️ ノートに入れる</button>
+      <button class="btn" id="copyPageText" style="flex:1;justify-content:center;padding:12px">📋 コピー</button>
+      <button class="btn" data-close="textCopyDrawer">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div class="drawer" id="confirmDrawer" role="alertdialog" aria-label="確認">
+  <div class="drawer-card" style="width:min(420px,100%)">
+    <h2 style="font-size:16px" id="confirmMsg"></h2>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn" id="confirmNo" style="flex:1;justify-content:center;padding:12px">やめる</button>
+      <button class="btn primary" id="confirmYes" style="flex:1;justify-content:center;padding:12px">OK</button>
+    </div>
+  </div>
+</div>
+
+<div id="dropOverlay"><div class="box">📂 ここにドロップ<br><span style="font-size:15px;font-weight:700">PDF・画像を取り込みます</span></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); };
+var toastTimer = null;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2800);
+}
+
+var confirmCallback = null;
+function askConfirm(msg, onOk){
+  $("confirmMsg").textContent = msg;
+  confirmCallback = onOk;
+  $("confirmDrawer").classList.add("open");
+}
+function fmtTime(sec){
+  sec = Math.max(0, Math.floor(sec));
+  var h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+  var mm = (h>0 && m<10 ? "0":"") + m, ss = (s<10?"0":"") + s;
+  return (h>0 ? h+":" : "") + mm + ":" + ss;
+}
+function todayLabel(){
+  var d = new Date();
+  return (d.getMonth()+1) + "/" + d.getDate();
+}
+function pad2(n){ return ("0" + n).slice(-2); }
+function todayISO(){
+  var d = new Date();
+  return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate());
+}
+/* 記録した日付・時刻・科目を1行にする（例：📅 2026/12/18（金） 9:00〜9:50 数学 3限） */
+function metaLabel(d){
+  if (!d) return "";
+  var parts = [];
+  if (d.date){
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.date);
+    if (m){
+      var dt = new Date(+m[1], +m[2]-1, +m[3]);
+      parts.push("📅 " + m[1] + "/" + (+m[2]) + "/" + (+m[3]) +
+                 "（" + "日月火水木金土"[dt.getDay()] + "）");
+    } else parts.push("📅 " + d.date);
+  }
+  if (d.startTime || d.endTime)
+    parts.push("🕐 " + (d.startTime || "") + (d.endTime ? "〜" + d.endTime : ""));
+  if (d.subject) parts.push(d.subject);
+  return parts.join(" ");
+}
+
+/* ================= state ================= */
+var docs = [];          // {id,title,type:'pdf'|'image'|'blank'|'text',pageCount,page,pdf,dataB64,mime,notes:{},drawings:{}}
+var recordings = [];    // {id,name,blob,url,duration,createdAt,markers:[{t,docId,page}]}
+var currentId = null;
+var zoom = 1;
+var dirty = false;
+var swapped = false;       // 資料とノートの左右入替
+var recCollapsed = false;  // 録音バーを閉じているか
+
+function currentDoc(){
+  for (var i=0;i<docs.length;i++) if (docs[i].id===currentId) return docs[i];
+  return null;
+}
+function markDirty(){
+  dirty = true;
+  $("saveState").textContent = "未書き出しの変更あり（保存メニューから書き出してね）";
+}
+function newDoc(title, type){
+  return { id:uid(), title:title, type:type, pageCount:1, page:1,
+           pdf:null, dataB64:null, mime:null, notes:{}, drawings:{},
+           date:todayISO(), startTime:"", endTime:"", subject:"",
+           history:{} };
+}
+
+/* ================= doc list / viewer ================= */
+function renderDocList(){
+  var list = $("docList"); list.innerHTML = "";
+  docs.forEach(function(d){
+    var b = document.createElement("button");
+    b.className = "doc-item" + (d.id===currentId ? " active":"");
+    var icon = d.type==="pdf" ? "📕" : d.type==="image" ? "🖼️" : d.type==="text" ? "📄" : "📓";
+    var notePages = Object.keys(d.notes).filter(function(k){return (d.notes[k]||"").trim();}).length;
+    b.innerHTML = '<span class="t"></span><span class="s"></span>';
+    b.querySelector(".t").textContent = icon + " " + d.title;
+    var meta = metaLabel(d);
+    b.querySelector(".s").textContent = d.pageCount + "ページ" + (notePages ? "・メモ" + notePages + "ページ分" : "") +
+      (meta ? "　" + meta : "");
+    b.onclick = function(){ selectDoc(d.id); };
+    list.appendChild(b);
+  });
+}
+
+function selectDoc(id){
+  saveNoteText();
+  currentId = id;
+  var d = currentDoc(); if(!d) return;
+  $("docTitle").value = d.title;
+  renderDocList();
+  renderPage();
+}
+
+var renderToken = 0;
+function renderPage(){
+  var d = currentDoc(); if(!d) return;
+  var token = ++renderToken;
+  $("pageInput").value = d.page;
+  $("pageTotal").textContent = "/ " + d.pageCount;
+  $("notePageLabel").textContent = "p." + d.page + " のメモ";
+  $("prevPage").disabled = d.page <= 1;
+  $("nextPage").disabled = d.page >= d.pageCount;
+  $("addPageBtn").style.display = d.type==="pdf" ? "none" : "";
+  loadNoteText();
+  loadDrawing();
+  loadMeta();
+  updateHistoryButtons();
+
+  var canvas = $("pdfCanvas"), img = $("imgView"), blank = $("blankPaper");
+  canvas.style.display = "none"; img.style.display = "none"; blank.style.display = "none";
+
+  if (d.type==="pdf" && d.pdf){
+    canvas.style.display = "block";
+    d.pdf.getPage(d.page).then(function(page){
+      if (token !== renderToken) return;
+      var scroll = $("viewerScroll");
+      var availW = Math.max(260, scroll.clientWidth - 32);
+      var base = page.getViewport({scale:1});
+      var scale = (availW / base.width) * zoom;
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      var vp = page.getViewport({scale: scale * dpr});
+      canvas.width = vp.width; canvas.height = vp.height;
+      canvas.style.width = (vp.width/dpr) + "px";
+      page.render({canvasContext: canvas.getContext("2d"), viewport: vp});
+    }).catch(function(){ toast("PDFページの表示に失敗しました"); });
+  } else if (d.type==="image" && d.dataB64){
+    img.style.display = "block";
+    img.src = "data:" + (d.mime||"image/png") + ";base64," + d.dataB64;
+    img.style.width = zoom===1 ? "" : Math.round(zoom*100) + "%";
+    img.style.maxWidth = zoom>1 ? "none" : "100%";
+  } else {
+    blank.style.display = "grid";
+    var invite = blank.querySelector(".invite");
+    if (d.lightweight && (d.type==="pdf" || d.type==="image")){
+      /* 軽量版から復元した資料：本体は入っていないので、その旨を出す */
+      invite.style.display = "";
+      $("blankBig").textContent = "資料の本体は入っていません";
+      $("blankMsg").innerHTML = "軽量版ファイルのため、PDF・画像そのものは含まれていません。<br>" +
+        "ノート・手書きは復元済みです。資料を見たい時は、元のファイルを<br>開き直してね（新しい資料として追加されます）。";
+    } else {
+      invite.style.display = d.type==="blank" && d.page===1 ? "" : "none";
+      $("blankBig").textContent = "ここに資料が入ります";
+      $("blankMsg").innerHTML = "PDF・画像をドラッグ＆ドロップ、<br>" +
+        "または「PDF・画像を開く」から取り込んでね。<br>スクショの貼り付け（Ctrl+V）もOK。";
+    }
+  }
+  $("viewerScroll").scrollTop = 0;
+}
+
+function gotoPage(n){
+  var d = currentDoc(); if(!d) return;
+  saveNoteText();
+  d.page = Math.min(d.pageCount, Math.max(1, n));
+  renderPage();
+}
+$("prevPage").onclick = function(){ gotoPage(currentDoc().page - 1); };
+$("nextPage").onclick = function(){ gotoPage(currentDoc().page + 1); };
+$("pageInput").onchange = function(){ gotoPage(parseInt(this.value,10) || 1); };
+$("zoomIn").onclick = function(){ zoom = Math.min(3, zoom*1.25); renderPage(); };
+$("zoomOut").onclick = function(){ zoom = Math.max(.4, zoom/1.25); renderPage(); };
+$("addPageBtn").onclick = function(){
+  var d = currentDoc(); if(!d) return;
+  saveNoteText();
+  d.pageCount++; d.page = d.pageCount;
+  markDirty(); renderDocList(); renderPage();
+  toast("空白ページを追加しました（p." + d.page + "）");
+};
+$("deleteDocBtn").onclick = function(){
+  var d = currentDoc(); if(!d) return;
+  askConfirm("「" + d.title + "」とそのメモを削除しますか？", function(){
+    docs = docs.filter(function(x){ return x.id !== d.id; });
+    if (!docs.length){ var nd = newDoc("無題のノート","blank"); docs.push(nd); }
+    markDirty();
+    selectDoc(docs[0].id);
+    toast("削除しました");
+  });
+};
+$("docTitle").addEventListener("input", function(){
+  var d = currentDoc(); if(!d) return;
+  d.title = this.value || "無題のノート";
+  markDirty(); renderDocList();
+});
+/* ================= 日付・時刻の記録 ================= */
+function loadMeta(){
+  var d = currentDoc(); if(!d) return;
+  $("metaDate").value = d.date || "";
+  $("metaStart").value = d.startTime || "";
+  $("metaEnd").value = d.endTime || "";
+  $("metaSubject").value = d.subject || "";
+}
+[["metaDate","date"],["metaStart","startTime"],["metaEnd","endTime"],["metaSubject","subject"]]
+.forEach(function(pair){
+  $(pair[0]).addEventListener("input", function(){
+    var d = currentDoc(); if(!d) return;
+    d[pair[1]] = this.value;
+    markDirty(); renderDocList();
+  });
+});
+$("metaNowBtn").onclick = function(){
+  var d = currentDoc(); if(!d) return;
+  var now = new Date();
+  d.date = todayISO();
+  d.startTime = pad2(now.getHours()) + ":" + pad2(now.getMinutes());
+  loadMeta(); markDirty(); renderDocList();
+  toast("📅 " + metaLabel(d) + " を記録しました");
+};
+$("metaInsertBtn").onclick = function(){
+  var d = currentDoc(); if(!d) return;
+  var label = metaLabel(d);
+  if (!label){ toast("先に日付や時刻を入れてね"); return; }
+  if (drawMode) setDrawMode(false);
+  insertAtCursor(label + "\n");
+  toast("ノート本文に入れました");
+};
+$("swapBtn").onclick = function(){
+  swapped = !swapped;
+  $("stage").classList.toggle("swapped", swapped);
+  document.body.classList.toggle("swapped", swapped);
+  this.setAttribute("aria-pressed", String(swapped));
+  saveNoteText();
+  renderPage();
+  toast(swapped ? "⇄ ノートを左・資料を右にしました" : "⇄ 資料を左・ノートを右に戻しました");
+};
+/* ================= コピー無効／有効（全画面） =================
+   無効中は文字選択・長押しメニュー・右クリックメニューを全画面で止める。
+   「📋 コピー」ボタン等のプログラム経由のコピーはそのまま使える。 */
+var copyEnabled = true;
+var allowProgrammaticCopy = false;
+function setCopyEnabled(on){
+  copyEnabled = on;
+  document.body.classList.toggle("no-copy", !on);
+  var btn = $("copyToggleBtn");
+  btn.setAttribute("aria-pressed", String(!on));
+  btn.firstChild.textContent = on ? "🚫 " : "📋 ";
+  $("copyToggleLabel").textContent = on ? "コピー無効にする" : "コピー有効にする";
+  if (!on){
+    try{ var sel = window.getSelection(); if (sel) sel.removeAllRanges(); }catch(e){}
+  }
+}
+$("copyToggleBtn").onclick = function(){
+  setCopyEnabled(!copyEnabled);
+  toast(copyEnabled
+    ? "📋 コピーを有効にしました（文字選択できます）"
+    : "🚫 コピーを無効にしました（全画面で選択・長押しメニューが出ません）");
+};
+["selectstart","contextmenu","dragstart"].forEach(function(type){
+  document.addEventListener(type, function(e){
+    if (!copyEnabled && !allowProgrammaticCopy) e.preventDefault();
+  }, true);
+});
+["copy","cut"].forEach(function(type){
+  document.addEventListener(type, function(e){
+    if (!copyEnabled && !allowProgrammaticCopy) e.preventDefault();
+  }, true);
+});
+$("newNoteBtn").onclick = function(){
+  var d = newDoc(todayLabel() + " のノート", "blank");
+  docs.push(d); markDirty(); selectDoc(d.id);
+  document.body.dataset.mobile = "note"; syncMobileTabs();
+  $("noteText").focus();
+};
+
+/* ================= import files ================= */
+function fileToB64(file){
+  return new Promise(function(res, rej){
+    var r = new FileReader();
+    r.onload = function(){ res(String(r.result).split(",")[1]); };
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+function b64ToBytes(b64){
+  var bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+function openPdfDoc(d){
+  if (!window.pdfjsLib){ toast("PDFエンジンの読み込みに失敗しました。通信環境を確認してね"); return Promise.reject(new Error("no pdfjs")); }
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  return pdfjsLib.getDocument({data: b64ToBytes(d.dataB64)}).promise.then(function(pdf){
+    d.pdf = pdf; d.pageCount = pdf.numPages;
+  });
+}
+function importFile(file){
+  var name = file.name.replace(/\.[^.]+$/, "") || "無題";
+  if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)){
+    return fileToB64(file).then(function(b64){
+      var d = newDoc(name, "pdf"); d.dataB64 = b64; d.mime = "application/pdf";
+      return openPdfDoc(d).then(function(){
+        docs.push(d); markDirty(); selectDoc(d.id);
+        toast("📕「" + name + "」を取り込みました（" + d.pageCount + "ページ）");
+      });
+    }).catch(function(){ toast("PDFを開けませんでした"); });
+  }
+  if (file.type.indexOf("image/") === 0){
+    return fileToB64(file).then(function(b64){
+      var d = newDoc(name, "image"); d.dataB64 = b64; d.mime = file.type;
+      docs.push(d); markDirty(); selectDoc(d.id);
+      toast("🖼️ 画像を取り込みました。横のノートに書こう");
+    });
+  }
+  if (file.type.indexOf("text/") === 0 || /\.(txt|md)$/i.test(file.name)){
+    return file.text().then(function(text){
+      var d = newDoc(name, "text"); d.notes[1] = text;
+      docs.push(d); markDirty(); selectDoc(d.id);
+      toast("📄 テキストを取り込みました");
+    });
+  }
+  toast("対応していないファイルです（PDF・画像・テキスト）");
+  return Promise.resolve();
+}
+function importFiles(files){
+  var chain = Promise.resolve();
+  Array.prototype.forEach.call(files, function(f){
+    chain = chain.then(function(){ return importFile(f); });
+  });
+  return chain;
+}
+$("openBtn").onclick = function(){ $("fileInput").click(); };
+$("openBtn2").onclick = function(){ $("fileInput").click(); };
+$("fileInput").onchange = function(){
+  if (this.files.length) importFiles(this.files);
+  this.value = "";
+};
+var dragDepth = 0;
+window.addEventListener("dragenter", function(e){ e.preventDefault(); dragDepth++; $("dropOverlay").classList.add("show"); });
+window.addEventListener("dragleave", function(e){ e.preventDefault(); if(--dragDepth<=0){dragDepth=0;$("dropOverlay").classList.remove("show");} });
+window.addEventListener("dragover", function(e){ e.preventDefault(); });
+window.addEventListener("drop", function(e){
+  e.preventDefault(); dragDepth=0; $("dropOverlay").classList.remove("show");
+  if (e.dataTransfer && e.dataTransfer.files.length) importFiles(e.dataTransfer.files);
+});
+window.addEventListener("paste", function(e){
+  var items = (e.clipboardData || {}).items || [];
+  for (var i=0;i<items.length;i++){
+    if (items[i].type.indexOf("image/") === 0){
+      var f = items[i].getAsFile();
+      if (f){ importFile(new File([f], todayLabel() + " スクショ.png", {type:f.type})); }
+    }
+  }
+});
+
+/* ================= note text ================= */
+var noteEl = $("noteText");
+function saveNoteText(){
+  var d = currentDoc(); if(!d) return;
+  d.notes[d.page] = noteEl.value;
+}
+function loadNoteText(){
+  var d = currentDoc(); if(!d) return;
+  noteEl.value = d.notes[d.page] || "";
+  updateCharCount();
+}
+function updateCharCount(){
+  var d = currentDoc();
+  var total = 0;
+  if (d) Object.keys(d.notes).forEach(function(k){ total += (d.notes[k]||"").length; });
+  $("charCount").textContent = "このページ " + noteEl.value.length + "字 / 全体 " + total + "字";
+}
+noteEl.addEventListener("input", function(){
+  saveNoteText(); updateCharCount(); markDirty();
+});
+function insertAtCursor(text){
+  var s = noteEl.selectionStart || 0, e = noteEl.selectionEnd || 0;
+  var before = noteEl.value.slice(0,s), after = noteEl.value.slice(e);
+  var prefix = (before && !/\n$/.test(before)) ? "\n" : "";
+  noteEl.value = before + prefix + text + after;
+  var pos = (before + prefix + text).length;
+  noteEl.focus(); noteEl.setSelectionRange(pos, pos);
+  saveNoteText(); updateCharCount(); markDirty();
+}
+var inserts = {
+  heading: "■ \n",
+  bullet: "・\n",
+  check: "☐ \n",
+  star: "★ ",
+  question: "？ 分からない：\n",
+  date: null,
+  time: null,
+  template: "■ 今日のポイント\n・\n・\n\n■ 例・具体例\n・\n\n■ ？分からない所\n・\n\n■ 宿題・次にやること\n☐ \n"
+};
+$("insertChips").addEventListener("click", function(e){
+  var btn = e.target.closest("[data-insert]"); if(!btn) return;
+  var kind = btn.dataset.insert;
+  if (kind === "date"){
+    var doc = currentDoc();
+    var label = doc && doc.date ? metaLabel({date:doc.date}) : "";
+    if (!label){
+      var nowD = new Date();
+      label = "📅 " + nowD.getFullYear() + "/" + (nowD.getMonth()+1) + "/" + nowD.getDate() +
+              "（" + "日月火水木金土"[nowD.getDay()] + "）";
+    }
+    insertAtCursor(label + " ");
+  } else if (kind === "time"){
+    var d = new Date();
+    var label = "🕐 " + d.getHours() + ":" + ("0"+d.getMinutes()).slice(-2) + " ";
+    if (rec.state === "recording" || rec.state === "paused")
+      label = "🔖 [" + fmtTime(recElapsed()) + "] ";
+    insertAtCursor(label);
+  } else {
+    insertAtCursor(inserts[kind]);
+  }
+});
+
+/* ================= handwriting ================= */
+var drawMode = false;
+var pen = { color:"#17233b", size:3, eraser:false, objectEraser:false };
+var penSizes = [ {label:"細", v:1.6}, {label:"中", v:3}, {label:"太", v:5.5} ];
+var penSizeIdx = 1;
+var drawing = null; // current stroke
+/* パームリジェクション：Apple Pencil（pointerType="pen"）を一度認識したら、
+   手のひら・指のタッチ（pointerType="touch"）は描画に使わない。
+   ペン未検出の間は指でも書ける。palmBtn でOFFにすれば常時指OKに戻る。 */
+var palmReject = true;
+var penSeen = false;
+var activePointerId = null;
+var activePointerType = null;
+function updatePenStatus(){
+  var el = $("penStatus"), btn = $("palmBtn");
+  btn.setAttribute("aria-pressed", String(palmReject));
+  btn.textContent = "🖐 手置きOK：" + (palmReject ? "ON" : "OFF");
+  if (!palmReject){
+    el.textContent = "指でも書けます（手置きは誤反応する場合あり）";
+    el.classList.remove("on");
+  } else if (penSeen){
+    el.textContent = "✏️ Apple Pencil認識中・手のひらは無視します";
+    el.classList.add("on");
+  } else {
+    el.textContent = "ペン未検出（指でも書けます）";
+    el.classList.remove("on");
+  }
+}
+function strokesFor(){
+  var d = currentDoc(); if(!d) return [];
+  if (!d.drawings[d.page]) d.drawings[d.page] = [];
+  return d.drawings[d.page];
+}
+/* 戻す／進む：ページごとに「線の並び」のスナップショットを積む。
+   描く・消す・全消しのどれも同じ仕組みで行き来できる。 */
+function histFor(){
+  var d = currentDoc(); if(!d) return {undo:[], redo:[]};
+  if (!d.history) d.history = {};
+  if (!d.history[d.page]) d.history[d.page] = {undo:[], redo:[]};
+  return d.history[d.page];
+}
+function updateHistoryButtons(){
+  var h = histFor();
+  $("undoDrawBtn").disabled = !h.undo.length;
+  $("redoDrawBtn").disabled = !h.redo.length;
+}
+function commitHistory(beforeSnapshot){
+  var h = histFor();
+  h.undo.push(beforeSnapshot);
+  if (h.undo.length > 80) h.undo.shift();
+  h.redo = [];
+  updateHistoryButtons();
+}
+function restoreStrokes(snapshot){
+  var d = currentDoc(); if(!d) return;
+  d.drawings[d.page] = snapshot.slice();
+  redrawDrawing();
+  updateHistoryButtons();
+  markDirty();
+}
+function sizeDrawCanvas(){
+  var wrap = $("drawWrap"), cv = $("drawCanvas");
+  var r = wrap.getBoundingClientRect();
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.max(50, r.width * dpr);
+  cv.height = Math.max(50, r.height * dpr);
+  redrawDrawing();
+}
+/* 1区間だけ描く（points[i] は [x, y, 筆圧による太さ倍率]） */
+function drawStrokeSegment(ctx, cv, st, i, scale){
+  var p = st.points[i];
+  var x = p[0]*cv.width, y = p[1]*cv.height;
+  ctx.strokeStyle = st.color;
+  ctx.lineWidth = Math.max(0.6, st.size * scale * (p[2] || 1));
+  ctx.globalCompositeOperation = st.eraser ? "destination-out" : "source-over";
+  ctx.beginPath();
+  if (i === 0){
+    ctx.moveTo(x, y); ctx.lineTo(x + 0.1, y + 0.1);
+  } else {
+    var q = st.points[i-1];
+    ctx.moveTo(q[0]*cv.width, q[1]*cv.height);
+    ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+function redrawDrawing(){
+  var cv = $("drawCanvas"), ctx = cv.getContext("2d");
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  strokesFor().forEach(function(st){
+    for (var i=0; i<st.points.length; i++) drawStrokeSegment(ctx, cv, st, i, dpr);
+  });
+  ctx.globalCompositeOperation = "source-over";
+}
+function loadDrawing(){ if (drawMode) sizeDrawCanvas(); }
+function setDrawMode(on){
+  drawMode = on;
+  document.body.classList.toggle("draw-mode", on);
+  $("tabText").classList.toggle("active", !on);
+  $("tabDraw").classList.toggle("active", on);
+  noteEl.style.display = on ? "none" : "";
+  $("drawWrap").style.display = on ? "block" : "none";
+  $("drawTools").classList.toggle("show", on);
+  $("insertChips").style.display = on ? "none" : "";
+  updateHistoryButtons();
+  if (on) requestAnimationFrame(sizeDrawCanvas);
+}
+$("tabText").onclick = function(){ setDrawMode(false); };
+$("tabDraw").onclick = function(){ setDrawMode(true); };
+function syncToolButtons(){
+  $("eraserBtn").classList.toggle("tool-on", pen.eraser);
+  $("eraserBtn").setAttribute("aria-pressed", String(pen.eraser));
+  $("objectEraserBtn").classList.toggle("tool-on", pen.objectEraser);
+  $("objectEraserBtn").setAttribute("aria-pressed", String(pen.objectEraser));
+  $("drawCanvas").style.cursor = (pen.eraser || pen.objectEraser) ? "pointer" : "crosshair";
+}
+document.querySelectorAll(".swatch").forEach(function(sw){
+  sw.onclick = function(){
+    document.querySelectorAll(".swatch").forEach(function(x){ x.classList.remove("active"); });
+    sw.classList.add("active");
+    pen.color = sw.dataset.color; pen.eraser = false; pen.objectEraser = false;
+    syncToolButtons();
+  };
+});
+$("penSizeBtn").onclick = function(){
+  penSizeIdx = (penSizeIdx+1) % penSizes.length;
+  pen.size = penSizes[penSizeIdx].v;
+  this.textContent = "太さ：" + penSizes[penSizeIdx].label;
+};
+$("eraserBtn").onclick = function(){
+  pen.eraser = !pen.eraser;
+  if (pen.eraser) pen.objectEraser = false;
+  syncToolButtons();
+  toast(pen.eraser ? "消しゴム：なぞった所だけ消えます" : "✏️ ペンに戻しました");
+};
+$("objectEraserBtn").onclick = function(){
+  pen.objectEraser = !pen.objectEraser;
+  if (pen.objectEraser) pen.eraser = false;
+  syncToolButtons();
+  toast(pen.objectEraser ? "🧹 オブジェクト消し：線をタップするとまるごと消えます" : "✏️ ペンに戻しました");
+};
+$("palmBtn").onclick = function(){
+  palmReject = !palmReject;
+  updatePenStatus();
+  toast(palmReject
+    ? "🖐 手置きOK：ON（Apple Pencil認識後は手のひらを無視します）"
+    : "👆 手置きOK：OFF（指でも書けます）");
+};
+$("undoDrawBtn").onclick = function(){
+  var h = histFor(); if (!h.undo.length) return;
+  h.redo.push(strokesFor().slice());
+  restoreStrokes(h.undo.pop());
+};
+$("redoDrawBtn").onclick = function(){
+  var h = histFor(); if (!h.redo.length) return;
+  h.undo.push(strokesFor().slice());
+  restoreStrokes(h.redo.pop());
+};
+$("clearDrawBtn").onclick = function(){
+  var d = currentDoc(); if(!d || !strokesFor().length) return;
+  askConfirm("このページの手書きを全部消しますか？（「戻す」で復活できます）", function(){
+    commitHistory(strokesFor().slice());
+    d.drawings[d.page] = []; redrawDrawing(); markDirty();
+  });
+};
+(function(){
+  var cv = $("drawCanvas");
+  var pendingBefore = null;    // 描き始める前のスナップショット（戻す用）
+  var objectErasing = false;   // オブジェクト消しの最中か
+  var objectBefore = null;
+  var objectChanged = false;
+  function distToSegment(px, py, x1, y1, x2, y2){
+    var dx = x2-x1, dy = y2-y1;
+    var len2 = dx*dx + dy*dy;
+    var t = len2 ? Math.max(0, Math.min(1, ((px-x1)*dx + (py-y1)*dy) / len2)) : 0;
+    var cx = x1 + t*dx, cy = y1 + t*dy;
+    return Math.hypot(px-cx, py-cy);
+  }
+  /* タップした所にある線を、まるごと1本消す（上の線から探す） */
+  function eraseObjectAt(e){
+    var r = cv.getBoundingClientRect();
+    var px = e.clientX - r.left, py = e.clientY - r.top;
+    var arr = strokesFor();
+    for (var i = arr.length-1; i >= 0; i--){
+      var st = arr[i], pts = st.points;
+      var threshold = Math.max(16, st.size * 2.5);
+      var hit = false;
+      for (var j = 0; j < pts.length && !hit; j++){
+        var x1 = pts[j][0]*r.width, y1 = pts[j][1]*r.height;
+        var q = pts[Math.min(j+1, pts.length-1)];
+        if (distToSegment(px, py, x1, y1, q[0]*r.width, q[1]*r.height) <= threshold) hit = true;
+      }
+      if (hit){
+        arr.splice(i, 1);
+        redrawDrawing();
+        return true;
+      }
+    }
+    return false;
+  }
+  function pos(e){
+    var r = cv.getBoundingClientRect();
+    /* Apple Pencilの筆圧で線の太さを変える（消しゴムは一定） */
+    var f = 1;
+    if (e.pointerType === "pen" && !pen.eraser && e.pressure > 0)
+      f = Math.min(1.6, Math.max(0.35, 0.4 + e.pressure * 1.2));
+    return [ (e.clientX-r.left)/r.width, (e.clientY-r.top)/r.height, f ];
+  }
+  function drawNewSegments(fromIdx){
+    var ctx = cv.getContext("2d");
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    for (var i=fromIdx; i<drawing.points.length; i++)
+      drawStrokeSegment(ctx, cv, drawing, i, dpr);
+    ctx.globalCompositeOperation = "source-over";
+  }
+  /* 描いている線・オブジェクト消しを確定して、入力状態を空に戻す。
+     終了イベントを取りこぼしても、ここを通れば次からまた書ける。 */
+  function finishActive(){
+    if (objectErasing){
+      objectErasing = false;
+      activePointerId = null; activePointerType = null;
+      if (objectChanged){ commitHistory(objectBefore); markDirty(); }
+      objectBefore = null; objectChanged = false;
+      return;
+    }
+    if (!drawing) return;
+    drawing = null; activePointerId = null; activePointerType = null;
+    if (pendingBefore) commitHistory(pendingBefore);
+    pendingBefore = null;
+    markDirty();
+  }
+  cv.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  cv.addEventListener("selectstart", function(e){ e.preventDefault(); });
+  /* iPad Safariでは touch-action だけではスクロール・ズーム・長押しの
+     ジェスチャ判定が残り、ペンの入力がキャンセルされて線が途切れることがある。
+     キャンバス上のタッチ既定動作を止めて、ペン入力を最優先にする。 */
+  cv.addEventListener("touchstart", function(e){ e.preventDefault(); }, {passive:false});
+  cv.addEventListener("touchmove", function(e){ e.preventDefault(); }, {passive:false});
+  cv.addEventListener("pointerdown", function(e){
+    var isPen = e.pointerType === "pen";
+    if (isPen && !penSeen){
+      penSeen = true;
+      updatePenStatus();
+      if (palmReject) toast("✏️ Apple Pencilを認識しました。手を置いて書いても手のひらは無視されます");
+    }
+    /* 手置きOK中は、ペン認識後のタッチ（手のひら・指）を描画に使わない */
+    if (e.pointerType === "touch" && palmReject && penSeen){ e.preventDefault(); return; }
+    /* 接触面積が大きいタッチは手のひらとみなす（ペン未検出でも誤描画を防ぐ） */
+    if (e.pointerType === "touch" && palmReject && (e.width > 55 || e.height > 55)){
+      e.preventDefault(); return;
+    }
+    if (objectErasing){
+      if (isPen || e.pointerType === "mouse"){
+        /* 前回の終了を取りこぼしていたら確定して、新しい操作を受け付ける */
+        finishActive();
+      } else { e.preventDefault(); return; }
+    }
+    if (drawing){
+      if (isPen && activePointerType === "touch"){
+        /* 先に置いた手のひらが描き始めていたら、その線を取り消してペンを優先 */
+        var arr = strokesFor(), idx = arr.indexOf(drawing);
+        if (idx >= 0) arr.splice(idx, 1);
+        drawing = null; activePointerId = null; activePointerType = null;
+        pendingBefore = null;
+        redrawDrawing();
+      } else if ((isPen || e.pointerType === "mouse") && e.pointerId !== activePointerId){
+        /* 前の線の終了（pointerup）を取りこぼした状態。ここで無視し続けると
+           「書けない時がある」まま戻らなくなるので、前の線を確定して新しく始める */
+        finishActive();
+      } else {
+        /* 描画中の2本目（手のひら等）は無視。線が飛んだり途切れたりしない */
+        e.preventDefault(); return;
+      }
+    }
+    /* 文字コピーの選択ハンドル等が残っているとペン入力の邪魔になるので、
+       書き始める時に stray な選択を解除する（入力欄の中の選択は残す） */
+    try{
+      var sel = window.getSelection();
+      if (sel && !sel.isCollapsed){
+        var node = sel.anchorNode;
+        var el = node && (node.nodeType === 1 ? node : node.parentElement);
+        if (!el || !el.closest("input,textarea")) sel.removeAllRanges();
+      }
+    }catch(err){}
+    e.preventDefault();
+    try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+    activePointerId = e.pointerId;
+    activePointerType = e.pointerType;
+    if (pen.objectEraser){
+      objectErasing = true;
+      objectBefore = strokesFor().slice();
+      objectChanged = eraseObjectAt(e);
+      return;
+    }
+    pendingBefore = strokesFor().slice();
+    drawing = { color:pen.color, size: pen.eraser ? pen.size*5 : pen.size,
+                eraser:pen.eraser, points:[pos(e)] };
+    strokesFor().push(drawing);
+    drawNewSegments(0);
+  });
+  cv.addEventListener("pointermove", function(e){
+    if (objectErasing && e.pointerId === activePointerId){
+      e.preventDefault();
+      if (eraseObjectAt(e)) objectChanged = true;
+      return;
+    }
+    if (!drawing || e.pointerId !== activePointerId) return;
+    e.preventDefault();
+    /* Pencilの高頻度サンプルを全部拾って、線の途切れ・カクつきを防ぐ */
+    var evts = (e.getCoalescedEvents && e.getCoalescedEvents().length)
+      ? e.getCoalescedEvents() : [e];
+    var from = drawing.points.length;
+    for (var i=0; i<evts.length; i++) drawing.points.push(pos(evts[i]));
+    drawNewSegments(from);
+  });
+  function end(e){
+    if (e.pointerId !== activePointerId) return;
+    finishActive();
+  }
+  cv.addEventListener("pointerup", end);
+  cv.addEventListener("pointercancel", end);
+  cv.addEventListener("lostpointercapture", end);
+  /* キャンバス外で離した場合や、画面切替で終了を取りこぼした場合の保険。
+     状態が残ったままだと次の線が始まらなくなるので、必ず空に戻す。 */
+  document.addEventListener("pointerup", end);
+  document.addEventListener("pointercancel", end);
+  window.addEventListener("blur", finishActive);
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden) finishActive();
+  });
+  /* ペンで書いている最中に手のひらがボタン等を押してしまわないように */
+  document.addEventListener("pointerdown", function(e){
+    if (activePointerType === "pen" && e.pointerType === "touch"){
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
+  /* 2本指ジェスチャで画面がズームして書けなくなるのを防ぐ（手書き中のみ） */
+  document.addEventListener("gesturestart", function(e){
+    if (drawMode) e.preventDefault();
+  });
+  updatePenStatus();
+})();
+window.addEventListener("resize", function(){ if (drawMode) sizeDrawCanvas(); });
+
+/* ================= recording (silent start) ================= */
+var rec = { state:"idle", stream:null, recorder:null, chunks:[], markers:[],
+            startedAt:0, pausedTotal:0, pauseStarted:0, timer:null,
+            audioCtx:null, analyser:null, levelRaf:null, silent:true, transcript:false };
+var levelBars = [];
+(function(){
+  var meter = $("levelMeter");
+  for (var i=0;i<14;i++){
+    var bar = document.createElement("i");
+    bar.style.height = (5 + i*1.7) + "px";
+    meter.appendChild(bar); levelBars.push(bar);
+  }
+})();
+function recElapsed(){
+  if (rec.state==="idle") return 0;
+  var now = rec.state==="paused" ? rec.pauseStarted : Date.now();
+  return (now - rec.startedAt - rec.pausedTotal) / 1000;
+}
+function beep(freq){
+  if (rec.silent) return;   /* 開始時無音：音を鳴らさない */
+  try{
+    var ctx = rec.audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = freq; g.gain.value = 0.06;
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.12);
+  }catch(e){}
+}
+function setRecUI(){
+  var btn = $("recBtn");
+  btn.classList.toggle("recording", rec.state==="recording");
+  btn.setAttribute("aria-label", rec.state==="idle" ? "録音開始" : "録音停止");
+  $("pauseBtn").disabled = rec.state==="idle";
+  $("pauseBtn").textContent = rec.state==="paused" ? "▶ 再開" : "⏸ 一時停止";
+  $("markerBtn").disabled = rec.state==="idle";
+  var st = $("recState");
+  if (rec.state==="recording"){
+    st.textContent = "● 録音中" + (rec.silent ? "（開始音なし）" : "");
+    st.className = "state live";
+  } else if (rec.state==="paused"){
+    st.textContent = "一時停止中"; st.className = "state";
+  } else {
+    st.textContent = "録音ボタンで開始（音は鳴りません）"; st.className = "state";
+    $("recTime").textContent = "00:00";
+  }
+  updateRecFab();
+}
+function updateRecFab(){
+  var fab = $("recFab"), label = $("recFabLabel");
+  fab.classList.toggle("show", recCollapsed);
+  fab.classList.toggle("live", rec.state === "recording");
+  if (rec.state === "recording") label.textContent = "録音中 " + fmtTime(recElapsed());
+  else if (rec.state === "paused") label.textContent = "⏸ 一時停止 " + fmtTime(recElapsed());
+  else label.textContent = "🎙 録音";
+}
+function setRecCollapsed(on){
+  recCollapsed = on;
+  $("recordBar").classList.toggle("collapsed", on);
+  updateRecFab();
+  if (drawMode) requestAnimationFrame(sizeDrawCanvas);
+}
+function tickRec(){
+  $("recTime").textContent = fmtTime(recElapsed());
+  if (recCollapsed) updateRecFab();
+}
+function startLevelMeter(stream){
+  try{
+    rec.audioCtx = rec.audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    if (rec.audioCtx.state === "suspended") rec.audioCtx.resume();
+    var src = rec.audioCtx.createMediaStreamSource(stream);
+    rec.analyser = rec.audioCtx.createAnalyser();
+    rec.analyser.fftSize = 512;
+    src.connect(rec.analyser);
+    var data = new Uint8Array(rec.analyser.frequencyBinCount);
+    (function loop(){
+      if (rec.state==="idle") return;
+      rec.levelRaf = requestAnimationFrame(loop);
+      rec.analyser.getByteTimeDomainData(data);
+      var sum = 0;
+      for (var i=0;i<data.length;i++){ var v=(data[i]-128)/128; sum += v*v; }
+      var rms = Math.sqrt(sum/data.length);
+      var lit = Math.min(levelBars.length, Math.round(rms * 46));
+      levelBars.forEach(function(bar,i){
+        bar.className = i < lit ? (i > 10 ? "hot" : "on") : "";
+      });
+    })();
+  }catch(e){}
+}
+function stopLevelMeter(){
+  if (rec.levelRaf) cancelAnimationFrame(rec.levelRaf);
+  levelBars.forEach(function(b){ b.className=""; });
+}
+function startRecording(){
+  if (!navigator.mediaDevices || !window.MediaRecorder){
+    toast("このブラウザは録音に対応していません"); return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}})
+  .then(function(stream){
+    rec.stream = stream; rec.chunks = []; rec.markers = [];
+    var mime = "";
+    ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg"].some(function(m){
+      if (MediaRecorder.isTypeSupported(m)){ mime = m; return true; } return false;
+    });
+    rec.recorder = new MediaRecorder(stream, mime ? {mimeType:mime} : undefined);
+    rec.recorder.ondataavailable = function(e){ if (e.data.size) rec.chunks.push(e.data); };
+    rec.recorder.onstop = finishRecording;
+    rec.startedAt = Date.now(); rec.pausedTotal = 0;
+    rec.state = "recording";
+    beep(880);
+    rec.recorder.start(1000);
+    rec.timer = setInterval(tickRec, 250); tickRec();
+    startLevelMeter(stream);
+    if (rec.transcript) startTranscription();
+    setRecUI();
+    toast(rec.silent ? "🔴 録音開始（無音スタート）" : "🔴 録音開始");
+  })
+  .catch(function(){
+    toast("マイクが使えませんでした。許可を確認してね");
+  });
+}
+function finishRecording(){
+  var duration = recElapsed();
+  var type = rec.recorder && rec.recorder.mimeType ? rec.recorder.mimeType : "audio/webm";
+  var blob = new Blob(rec.chunks, {type:type});
+  var d = new Date();
+  var item = {
+    id: uid(),
+    name: todayLabel() + " " + d.getHours() + ":" + ("0"+d.getMinutes()).slice(-2) + " の録音",
+    blob: blob, url: URL.createObjectURL(blob),
+    duration: duration, createdAt: d.toISOString(),
+    markers: rec.markers.slice()
+  };
+  recordings.unshift(item);
+  rec.state = "idle"; rec.markers = [];
+  if (rec.stream) rec.stream.getTracks().forEach(function(t){ t.stop(); });
+  clearInterval(rec.timer); stopLevelMeter(); stopTranscription();
+  beep(660);
+  setRecUI(); renderRecList(); markDirty();
+  toast("🎙 録音を保存しました（" + fmtTime(duration) + "）");
+}
+$("recBtn").onclick = function(){
+  if (rec.state === "idle") startRecording();
+  else if (rec.recorder && rec.recorder.state !== "inactive") rec.recorder.stop();
+};
+$("pauseBtn").onclick = function(){
+  if (!rec.recorder) return;
+  if (rec.state === "recording"){
+    rec.recorder.pause(); rec.state = "paused"; rec.pauseStarted = Date.now();
+    stopTranscription();
+  } else if (rec.state === "paused"){
+    rec.recorder.resume(); rec.state = "recording";
+    rec.pausedTotal += Date.now() - rec.pauseStarted;
+    if (rec.transcript) startTranscription();
+  }
+  setRecUI();
+};
+$("markerBtn").onclick = function(){
+  var d = currentDoc();
+  var t = recElapsed();
+  rec.markers.push({ t:t, docId: d ? d.id : null, page: d ? d.page : 1 });
+  insertAtCursor("🔖 [" + fmtTime(t) + "] " + (d ? "（" + d.title + " p." + d.page + "）" : "") + " ");
+  toast("🔖 " + fmtTime(t) + " にマークしました");
+};
+$("silentToggle").onclick = function(){
+  rec.silent = !rec.silent;
+  this.setAttribute("aria-pressed", String(rec.silent));
+  toast(rec.silent ? "🔇 開始時無音：ON（音は鳴りません）" : "🔔 開始・終了音：ON");
+  setRecUI();
+};
+$("recCloseBtn").onclick = function(){
+  setRecCollapsed(true);
+  toast(rec.state === "idle"
+    ? "録音バーを閉じました。右下のボタンで開けます"
+    : "録音は続いています。右下のボタンで開けます");
+};
+$("recFab").onclick = function(){ setRecCollapsed(false); };
+
+/* ================= transcription ================= */
+var recog = null;
+function startTranscription(){
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){
+    toast("このブラウザは文字起こし非対応です（Chrome系で使えます）");
+    rec.transcript = false;
+    $("transcriptToggle").setAttribute("aria-pressed","false");
+    return;
+  }
+  stopTranscription();
+  recog = new SR();
+  recog.lang = "ja-JP"; recog.continuous = true; recog.interimResults = true;
+  recog.onresult = function(e){
+    var interim = "";
+    for (var i=e.resultIndex; i<e.results.length; i++){
+      var r = e.results[i];
+      if (r.isFinal){
+        var text = r[0].transcript.trim();
+        if (text) insertAtCursor("🎙[" + fmtTime(recElapsed()) + "] " + text + "\n");
+      } else interim += r[0].transcript;
+    }
+    $("transcriptText").textContent = interim || "聞き取り中…";
+  };
+  recog.onend = function(){
+    if (rec.transcript && rec.state === "recording"){
+      try{ recog.start(); }catch(e){}
+    }
+  };
+  recog.onerror = function(){};
+  try{ recog.start(); }catch(e){}
+  $("transcriptLine").classList.add("show");
+  $("transcriptText").textContent = "聞き取り中…";
+}
+function stopTranscription(){
+  if (recog){ recog.onend = null; try{ recog.stop(); }catch(e){} recog = null; }
+  if (rec.state === "idle") $("transcriptLine").classList.remove("show");
+}
+$("transcriptToggle").onclick = function(){
+  rec.transcript = !rec.transcript;
+  this.setAttribute("aria-pressed", String(rec.transcript));
+  if (rec.transcript){
+    toast("🎙 文字起こしON：録音中に話した内容がノートに入ります");
+    if (rec.state === "recording") startTranscription();
+  } else {
+    stopTranscription();
+    $("transcriptLine").classList.remove("show");
+  }
+};
+
+/* ================= recordings list ================= */
+function renderRecList(){
+  $("recCount").textContent = "(" + recordings.length + ")";
+  var list = $("recList"); list.innerHTML = "";
+  if (!recordings.length){
+    list.innerHTML = '<div class="empty-note">まだ録音がありません。<br>下の赤いボタンで、音を鳴らさずに録音を始められます。</div>';
+    return;
+  }
+  recordings.forEach(function(r){
+    var div = document.createElement("div");
+    div.className = "rec-item";
+    var ext = r.blob.type.indexOf("mp4")>=0 ? "m4a" : r.blob.type.indexOf("ogg")>=0 ? "ogg" : "webm";
+    div.innerHTML =
+      '<div class="top"><span class="name"></span><span class="meta"></span>' +
+      '<span style="flex:1"></span>' +
+      '<button class="btn small dl">⬇ 保存</button>' +
+      '<button class="btn small del">削除</button></div>' +
+      '<audio controls preload="metadata"></audio><div class="markers"></div>';
+    div.querySelector(".name").textContent = "🎙 " + r.name;
+    div.querySelector(".meta").textContent = fmtTime(r.duration) +
+      (r.markers.length ? "・マーク" + r.markers.length + "個" : "");
+    var audio = div.querySelector("audio");
+    audio.src = r.url;
+    var mk = div.querySelector(".markers");
+    r.markers.forEach(function(m){
+      var b = document.createElement("button");
+      b.className = "marker-chip";
+      b.textContent = "🔖 " + fmtTime(m.t) + " p." + m.page;
+      b.onclick = function(){
+        audio.currentTime = m.t; audio.play();
+        if (m.docId && docs.some(function(x){return x.id===m.docId;})){
+          selectDoc(m.docId); gotoPage(m.page);
+        }
+      };
+      mk.appendChild(b);
+    });
+    div.querySelector(".dl").onclick = function(){
+      downloadBlob(r.blob, r.name.replace(/[\/ :]/g,"-") + "." + ext);
+    };
+    div.querySelector(".del").onclick = function(){
+      askConfirm("この録音を削除しますか？", function(){
+        recordings = recordings.filter(function(x){ return x.id !== r.id; });
+        URL.revokeObjectURL(r.url);
+        renderRecList(); markDirty();
+      });
+    };
+    list.appendChild(div);
+  });
+}
+$("recListBtn").onclick = function(){
+  renderRecList();
+  $("recDrawer").classList.add("open");
+};
+document.querySelectorAll("[data-close]").forEach(function(b){
+  b.onclick = function(){ $(b.dataset.close).classList.remove("open"); };
+});
+document.querySelectorAll(".drawer").forEach(function(dr){
+  dr.addEventListener("click", function(e){ if (e.target === dr) dr.classList.remove("open"); });
+});
+
+/* ================= download / summary ================= */
+function downloadBlob(blob, filename){
+var a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = filename;
+document.body.appendChild(a); a.click(); a.remove();
+setTimeout(function(){ URL.revokeObjectURL(a.href);}, 4000);
+}
+function docSummaryText(d){
+var lines = ["# " + d.title];
+var meta = metaLabel(d);
+if (meta) lines.push(meta);
+lines.push("");
+var any = false;
+for (var p=1; p<=d.pageCount; p++){
+var note = (d.notes[p] || "").trim();
+var strokes = (d.drawings[p] || []).length;
+if (!note &&!strokes) continue;
+any = true;
+lines.push("## p." + p);
+if (note) lines.push(note);
+if (strokes) lines.push("（手書きメモあり）");
+lines.push("");
+}
+if (!any) lines.push("（まだメモがありません）");
+return lines.join("\n");
+}
+function allSummaryText(){
+saveNoteText();
+return docs.map(docSummaryText).join("\n---\n\n");
+}
+$("summaryBtn").onclick = function(){
+$("summaryText").textContent = allSummaryText();
+$("summaryDrawer").classList.add("open");
+};
+function copyText(text, doneMsg){
+function fallback(){
+var ta = document.createElement("textarea");
+ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+document.body.appendChild(ta);
+allowProgrammaticCopy = true;
+ta.select();
+try{ document.execCommand("copy"); toast(doneMsg);}
+catch(e){ toast("コピーできませんでした。長押しで選択してね");}
+allowProgrammaticCopy = false;
+ta.remove();
+}
+if (navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(function(){ toast(doneMsg);}, fallback);
+} else fallback();
+}
+$("copySummary").onclick = function(){ copyText(allSummaryText(), "📋 まとめをコピーしました");};
+$("downloadSummary").onclick = function(){
+var d = currentDoc();
+downloadBlob(new Blob([allSummaryText()], {type:"text/markdown"}),
+(d? d.title: "ノート") + "-まとめ.md");
+toast("📝 テキストで保存しました");
+};
+
+/* ================= PDFの文字コピー =================
+   PDFは画像として表示しているので、長押しでは文字を選択できない。
+   代わりにこのページの文字データを取り出して、選んでコピー／ノートへ入れられるようにする。 */
+function extractPageText(d){
+  return d.pdf.getPage(d.page).then(function(page){
+    return page.getTextContent();
+  }).then(function(tc){
+    var out = "", prev = "";
+    tc.items.forEach(function(it){
+      if (!it || typeof it.str !== "string") return;
+      var s = it.str;
+      if (s && prev && !/\n$/.test(out) &&
+          /[A-Za-z0-9]$/.test(prev) && /^[A-Za-z0-9]/.test(s)) out += " ";
+      out += s;
+      out += it.hasEOL ? "\n" : "";
+      if (s) prev = s;
+      if (it.hasEOL) prev = "";
+    });
+    return out
+      .replace(/[ \t]+/g, " ")
+      .replace(/([぀-ヿ㐀-鿿]) (?=[぀-ヿ㐀-鿿])/g, "$1")
+      .replace(/ ?\n ?/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  });
+}
+function selectedOrAllText(){
+  var ta = $("pageText");
+  var s = ta.selectionStart || 0, e = ta.selectionEnd || 0;
+  return (e > s ? ta.value.slice(s, e) : ta.value).trim();
+}
+$("copyPageTextBtn").onclick = function(){
+  var d = currentDoc(); if(!d) return;
+  if (d.type !== "pdf" || !d.pdf){
+    toast(d.type === "image"
+      ? "画像の文字は取り出せません。手書きで写すか、PDFで開いてね"
+      : "文字コピーはPDFを開いている時に使えます");
+    return;
+  }
+  $("textCopySub").textContent = "「" + d.title + "」p." + d.page +
+    " の文字を取り出しました。必要な所だけ選んでコピー／ノートへ入れられます（選ばなければ全部）。";
+  $("pageText").value = "読み取り中…";
+  $("textCopyDrawer").classList.add("open");
+  extractPageText(d).then(function(text){
+    if (text){
+      $("pageText").value = text;
+    } else {
+      $("pageText").value = "";
+      $("textCopySub").textContent = "このページには文字データがありませんでした（スキャン画像のPDFなど）。その場合は手書きで写してね。";
+    }
+  }).catch(function(){
+    $("pageText").value = "";
+    toast("文字を取り出せませんでした");
+  });
+};
+$("copyPageText").onclick = function(){
+  var text = selectedOrAllText();
+  if (!text){ toast("コピーする文字がありません"); return; }
+  copyText(text, "📋 文字をコピーしました");
+};
+$("insertPageText").onclick = function(){
+  var text = selectedOrAllText();
+  if (!text){ toast("入れる文字がありません"); return; }
+  $("textCopyDrawer").classList.remove("open");
+  if (drawMode) setDrawMode(false);
+  document.body.dataset.mobile = "note"; syncMobileTabs();
+  insertAtCursor(text + "\n");
+  toast("✏️ ノートに入れました");
+};
+
+/* ================= AI添削 ================= */
+function buildAiReviewText(){
+saveNoteText();
+var d = currentDoc();
+var now = new Date();
+var lines = [];
+lines.push("授業ノートの添削をお願いします。");
+lines.push("");
+lines.push("");
+lines.push("1. 間違っている所・あいまいな所を指摘して、正しい内容を教えてください");
+lines.push("2. 大事なのに抜けていそうなポイントを補足してください");
+lines.push("3. 要点を短く整理し直してください");
+lines.push("4. 理解度チェックの問題を3問出してください（答えは最後に）");
+lines.push("5. 次の授業までに復習すべき所を教えてください");
+lines.push("高校生にも分かるように、丁寧にステップを踏んで説明してください。");
+lines.push("");
+lines.push("");
+lines.push("日時：" + now.getFullYear() + "/" + (now.getMonth()+1) + "/" + now.getDate() +
+" " + now.getHours() + ":" + ("0"+now.getMinutes()).slice(-2));
+if (d){
+var kind = d.type==="pdf"? "PDF資料": d.type==="image"? "画像（プリント・板書写真など）":
+d.type==="text"? "テキスト資料": "資料なし（ノートのみ）";
+lines.push("資料：「" + d.title + "」（" + kind + "、全" + d.pageCount + "ページ）");
+var meta = metaLabel(d);
+if (meta) lines.push("記録した日付・時刻：" + meta);
+}
+var others = docs.filter(function(x){ return!d || x.id!== d.id;});
+if (others.length)
+lines.push("ほかの資料：" + others.map(function(x){ return "「" + x.title + "」";}).join("、"));
+if (recordings.length){
+lines.push("録音：" + recordings.length + "件（合計 " +
+fmtTime(recordings.reduce(function(s,r){ return s + r.duration;}, 0)) + "）");
+var marks = [];
+recordings.forEach(function(r){
+r.markers.forEach(function(m){ marks.push(fmtTime(m.t) + "（p." + m.page + "）");});
+});
+if (marks.length) lines.push("大事マークの時刻：" + marks.join("、"));
+}
+lines.push("");
+lines.push("");
+var hasNote = false, questions = [], handPages = [];
+docs.forEach(function(doc){
+var docLines = [];
+for (var p=1; p<=doc.pageCount; p++){
+var note = (doc.notes[p] || "").trim();
+var strokes = (doc.drawings[p] || []).length;
+if (strokes) handPages.push(doc.title + " p." + p);
+if (!note &&!strokes) continue;
+hasNote = true;
+docLines.push("■ " + doc.title + " p." + p);
+if (note){
+docLines.push(note);
+note.split("\n").forEach(function(line){
+if (/[？?]/.test(line) && line.trim().length > 1) questions.push(line.trim());
+});
+}
+if (strokes) docLines.push("（このページには手書きメモもあります）");
+docLines.push("");
+}
+lines = lines.concat(docLines);
+});
+if (!hasNote) lines.push("（ノートはまだ空です。資料の内容から要点をまとめてください）");
+if (questions.length){
+lines.push("");
+questions.forEach(function(q){ lines.push("・" + q);});
+lines.push("");
+}
+if (handPages.length){
+lines.push("※手書きメモがあるページ：" + handPages.join("、") +
+"（中身は画像で別途送る場合があります）");
+}
+return lines.join("\n");
+}
+$("aiReviewBtn").onclick = function(){
+saveNoteText();
+var hasNote = docs.some(function(doc){
+return Object.keys(doc.notes).some(function(k){ return (doc.notes[k]||"").trim();}) ||
+Object.keys(doc.drawings).some(function(k){ return (doc.drawings[k]||[]).length;});
+});
+$("aiText").value = buildAiReviewText();
+if (navigator.share) $("shareAi").style.display = "";
+$("aiDrawer").classList.add("open");
+if (!hasNote) toast("ノートが空でも依頼文は作れます。書いてからだと添削が的確になります");
+};
+$("copyAi").onclick = function(){
+copyText($("aiText").value, "📋 コピー完了！Museのチャットに貼って送ってね");
+};
+$("shareAi").onclick = function(){
+if (navigator.share)
+navigator.share({title:"AI添削のお願い", text:$("aiText").value}).catch(function(){});
+};
+
+/* ================= export / import bundle ================= */
+function blobToB64(blob){
+return new Promise(function(res, rej){
+var r = new FileReader();
+r.onload = function(){ res(String(r.result).split(",")[1]);};
+r.onerror = rej; r.readAsDataURL(blob);
+});
+}
+$("exportBtn").onclick = function(e){
+e.stopPropagation();
+$("exportMenu").classList.toggle("open");
+};
+document.addEventListener("click", function(e){
+if (!e.target.closest(".menu-wrap")) $("exportMenu").classList.remove("open");
+});
+function formatBytes(n){
+if (n < 1024) return n + " B";
+if (n < 1024*1024) return Math.round(n/102.4)/10 + " KB";
+return Math.round(n/104857.6)/10 + " MB";
+}
+/* 手書きデータを圧縮する：近すぎる点を間引き、座標の桁を丸める。
+   見た目はほぼ変わらず、JSONの大きさが大幅に減る。 */
+function compactDrawings(drawings){
+var out = {};
+Object.keys(drawings || {}).forEach(function(page){
+var strokes = drawings[page] || [];
+if (!strokes.length) return;
+out[page] = strokes.map(function(st){
+var pts = st.points || [], kept = [];
+for (var i=0;i<pts.length;i++){
+var p = pts[i];
+var last = kept[kept.length-1];
+if (last && i < pts.length-1){
+var dx = p[0]-last[0], dy = p[1]-last[1];
+if (dx*dx + dy*dy < 0.0000012) continue;
+}
+kept.push([
+Math.round(p[0]*10000)/10000,
+Math.round(p[1]*10000)/10000,
+Math.round((p[2]||1)*100)/100
+]);
+}
+return { color:st.color, size:Math.round(st.size*100)/100,
+eraser:!!st.eraser, points:kept };
+});
+});
+return out;
+}
+/* light=true：資料PDF・画像と録音の本体を除いた軽量版（Museに送れる大きさ）。
+   light=false：完全復元用の全部入り。 */
+function exportBundleFile(light){
+$("exportMenu").classList.remove("open");
+saveNoteText();
+toast(light ? "🪶 軽量版を書き出し中…" : "📦 書き出し中…");
+var recsPromise = light
+? Promise.resolve(recordings.map(function(r){
+return { name:r.name, duration:Math.round(r.duration*10)/10,
+createdAt:r.createdAt, markers:r.markers, mime:r.blob.type, dataB64:null};
+}))
+: Promise.all(recordings.map(function(r){
+return blobToB64(r.blob).then(function(b64){
+return { name:r.name, duration:r.duration, createdAt:r.createdAt,
+markers:r.markers, mime:r.blob.type, dataB64:b64};
+});
+}));
+recsPromise.then(function(recs){
+var bundle = {
+app:"note-matome", version:2, lightweight:!!light,
+savedAt:new Date().toISOString(),
+docs: docs.map(function(d){
+return { title:d.title, type:d.type, pageCount:d.pageCount, page:d.page,
+dataB64: light ? null : d.dataB64, mime:d.mime,
+notes:d.notes, drawings:compactDrawings(d.drawings),
+date:d.date||"", startTime:d.startTime||"", endTime:d.endTime||"", subject:d.subject||""};
+}),
+recordings: recs
+};
+var json = JSON.stringify(bundle);
+var size = new Blob([json]).size;
+downloadBlob(new Blob([json], {type:"application/json"}),
+"ノートまとめ-" + todayLabel().replace("/","-") + (light ? "-軽量版" : "") + ".json");
+if (!light){
+dirty = false;
+$("saveState").textContent = "ファイルに書き出し済み";
+}
+toast(light
+? "🪶 軽量版を保存しました（約" + formatBytes(size) + "）。このままClaudeに送れます"
+: "📦 保存しました（約" + formatBytes(size) + "）。Museに送る時は軽量版がおすすめ");
+});
+}
+$("exportBundle").onclick = function(){ exportBundleFile(false); };
+$("exportLight").onclick = function(){ exportBundleFile(true); };
+$("importBundle").onclick = function(){
+$("exportMenu").classList.remove("open");
+$("bundleInput").click();
+};
+$("bundleInput").onchange = function(){
+var file = this.files[0]; this.value = "";
+if (!file) return;
+file.text().then(function(text){
+var bundle = JSON.parse(text);
+if (!bundle || bundle.app!== "note-matome") throw new Error("bad file");
+docs = bundle.docs.map(function(sd){
+var d = newDoc(sd.title, sd.type);
+d.pageCount = sd.pageCount || 1; d.page = sd.page || 1;
+d.dataB64 = sd.dataB64 || null; d.mime = sd.mime;
+d.lightweight = !sd.dataB64 && (sd.type==="pdf" || sd.type==="image");
+d.notes = sd.notes || {}; d.drawings = sd.drawings || {};
+d.date = sd.date || ""; d.startTime = sd.startTime || "";
+d.endTime = sd.endTime || ""; d.subject = sd.subject || "";
+return d;
+});
+if (!docs.length) docs = [newDoc("無題のノート","blank")];
+var skippedRecs = 0;
+recordings = (bundle.recordings || []).filter(function(sr){
+if (!sr.dataB64){ skippedRecs++; return false; }
+return true;
+}).map(function(sr){
+var blob = new Blob([b64ToBytes(sr.dataB64)], {type: sr.mime || "audio/webm"});
+return { id:uid(), name:sr.name, blob:blob, url:URL.createObjectURL(blob),
+duration:sr.duration||0, createdAt:sr.createdAt, markers:sr.markers||[]};
+});
+var chain = Promise.resolve();
+docs.forEach(function(d){
+if (d.type==="pdf" && d.dataB64)
+chain = chain.then(function(){ return openPdfDoc(d).catch(function(){});});
+});
+return chain.then(function(){
+dirty = false;
+$("saveState").textContent = "保存ファイルから復元済み";
+renderRecList();
+selectDoc(docs[0].id);
+toast("📥 復元しました（資料" + docs.length + "件・録音" + recordings.length + "件" +
+(skippedRecs ? "／軽量版のため録音" + skippedRecs + "件は本体なし" : "") + "）");
+});
+}).catch(function(){ toast("このファイルは復元できませんでした");});
+};
+$("exportMd").onclick = function(){
+$("exportMenu").classList.remove("open");
+$("downloadSummary").click();
+};
+$("exportDraw").onclick = function(){
+$("exportMenu").classList.remove("open");
+var d = currentDoc(); if(!d) return;
+var strokes = strokesFor();
+if (!strokes.length){ toast("このページには手書きがありません"); return;}
+var cv = document.createElement("canvas");
+cv.width = 1240; cv.height = 1754;
+var ctx = cv.getContext("2d");
+ctx.fillStyle = "#fffdf4"; ctx.fillRect(0,0,cv.width,cv.height);
+ctx.strokeStyle = "#dbe4f2"; ctx.lineWidth = 2;
+for (var y=64; y<cv.height; y+=64){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(cv.width,y); ctx.stroke();}
+ctx.strokeStyle = "#f6c9c9";
+ctx.beginPath(); ctx.moveTo(110,0); ctx.lineTo(110,cv.height); ctx.stroke();
+ctx.lineCap = "round"; ctx.lineJoin = "round";
+strokes.forEach(function(st){
+if (st.eraser) return;
+st.points.forEach(function(p,i){
+var x = p[0]*cv.width, yy = p[1]*cv.height;
+ctx.strokeStyle = st.color;
+ctx.lineWidth = Math.max(1.2, st.size * 2.2 * (p[2] || 1));
+ctx.beginPath();
+if (i===0){ ctx.moveTo(x,yy); ctx.lineTo(x+0.1,yy+0.1); }
+else { var q = st.points[i-1]; ctx.moveTo(q[0]*cv.width, q[1]*cv.height); ctx.lineTo(x,yy); }
+ctx.stroke();
+});
+});
+cv.toBlob(function(blob){
+downloadBlob(blob, d.title + "-p" + d.page + "-手書き.png");
+toast("🖼️ 手書きページを画像で保存しました");
+}, "image/png");
+};
+
+/* ================= search ================= */
+$("searchBox").addEventListener("input", function(){
+var q = this.value.trim();
+var box = $("searchResults"); box.innerHTML = "";
+if (!q) return;
+saveNoteText();
+var found = 0;
+docs.forEach(function(d){
+Object.keys(d.notes).forEach(function(p){
+var text = d.notes[p] || "";
+var idx = text.indexOf(q);
+if (idx < 0) return;
+found++;
+var b = document.createElement("button");
+b.className = "hit";
+var snippet = text.slice(Math.max(0,idx-14), idx+q.length+22).replace(/\n/g," ");
+b.innerHTML = '<span class="where"></span><span class="snip"></span>';
+b.querySelector(".where").textContent = d.title + " p." + p;
+b.querySelector(".snip").textContent = "…" + snippet + "…";
+b.onclick = function(){ selectDoc(d.id); gotoPage(parseInt(p,10));};
+box.appendChild(b);
+});
+});
+if (!found) box.innerHTML = '<div class="empty-note" style="padding:10px">見つかりませんでした</div>';
+});
+
+/* ================= layout helpers ================= */
+function syncMobileTabs(){
+var mode = document.body.dataset.mobile;
+$("tabDoc").classList.toggle("active", mode==="doc");
+$("tabNote").classList.toggle("active", mode==="note");
+}
+$("tabDoc").onclick = function(){ document.body.dataset.mobile="doc"; syncMobileTabs();};
+$("tabNote").onclick = function(){
+document.body.dataset.mobile="note"; syncMobileTabs();
+if (drawMode) requestAnimationFrame(sizeDrawCanvas);
+};
+(function(){
+var divider = $("divider"), stage = $("stage");
+var viewer = document.querySelector(".viewer-pane");
+var note = $("notePane");
+var viewerRatio = 0.52;   /* 資料側の幅の割合 */
+function applyRatio(){
+viewerRatio = Math.min(.8, Math.max(.2, viewerRatio));
+viewer.style.flex = "0 0 " + (viewerRatio*100) + "%";
+note.style.flex = "1 1 auto";
+divider.setAttribute("aria-valuenow", String(Math.round(viewerRatio*100)));
+}
+var rafPending = false;
+function scheduleResize(){
+if (rafPending) return;
+rafPending = true;
+requestAnimationFrame(function(){
+rafPending = false;
+if (drawMode) sizeDrawCanvas();
+});
+}
+var draggingId = null;
+divider.addEventListener("pointerdown", function(e){
+e.preventDefault();
+draggingId = e.pointerId;
+try{ divider.setPointerCapture(e.pointerId); }catch(err){}
+divider.classList.add("dragging");
+});
+divider.addEventListener("pointermove", function(e){
+if (draggingId === null || e.pointerId !== draggingId) return;
+e.preventDefault();
+var r = stage.getBoundingClientRect();
+var ratio = (e.clientX - r.left) / r.width;
+/* 入替中は資料が右側なので、左からの割合を反転して資料の幅にする */
+viewerRatio = swapped ? 1 - ratio : ratio;
+applyRatio();
+scheduleResize();
+});
+function endDrag(e){
+if (draggingId === null || (e && e.pointerId !== draggingId)) return;
+draggingId = null;
+divider.classList.remove("dragging");
+renderPage();
+}
+divider.addEventListener("pointerup", endDrag);
+divider.addEventListener("pointercancel", endDrag);
+divider.addEventListener("lostpointercapture", endDrag);
+/* ダブルタップ／ダブルクリックで半々に戻す */
+divider.addEventListener("dblclick", function(){
+viewerRatio = 0.5;
+applyRatio();
+renderPage();
+toast("⇔ 資料とノートを半々にしました");
+});
+divider.addEventListener("keydown", function(e){
+var step = e.shiftKey ? 0.08 : 0.03;
+if (e.key === "ArrowLeft"){ e.preventDefault(); viewerRatio += swapped ? step : -step; }
+else if (e.key === "ArrowRight"){ e.preventDefault(); viewerRatio += swapped ? -step : step; }
+else return;
+applyRatio();
+scheduleResize();
+});
+applyRatio();
+})();
+window.addEventListener("beforeunload", function(e){
+if (dirty || rec.state!== "idle"){ e.preventDefault(); e.returnValue = "";}
+});
+document.addEventListener("keydown", function(e){
+if (drawMode && (e.ctrlKey || e.metaKey) && !e.target.closest("input,textarea")){
+var k = e.key.toLowerCase();
+if (k === "z" && !e.shiftKey){ e.preventDefault(); $("undoDrawBtn").click(); return; }
+if ((k === "z" && e.shiftKey) || k === "y"){ e.preventDefault(); $("redoDrawBtn").click(); return; }
+}
+if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s"){
+e.preventDefault();
+$("exportBundle").click();
+}
+});
+
+
+$("confirmYes").onclick = function(){
+  $("confirmDrawer").classList.remove("open");
+  if (confirmCallback) confirmCallback();
+  confirmCallback = null;
+};
+$("confirmNo").onclick = function(){
+  $("confirmDrawer").classList.remove("open");
+  confirmCallback = null;
+};
+
+/* ================= init ================= */
+var first = newDoc("無題のノート", "blank");
+docs.push(first);
+currentId = first.id;
+$("docTitle").value = first.title;
+renderDocList();
+renderPage();
+renderRecList();
+setRecUI();
+syncMobileTabs();
+})();
+</script>
+</body>
+</html>
